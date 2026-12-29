@@ -94,7 +94,7 @@ function negs() {
     (() => { const b = button('', () => $('photos').click(), undefined, 'add'); b.append(svg('<path d="M12 4v16M4 12h16"/>'), el('span', { textContent: sample ? 'Your photos' : 'Add more' })); return b; })());
   [$('negs').scrollTop, $('negs').scrollLeft] = top; bar();
 }
-function bar() { document.body.classList.toggle('still', !moving()); $('export').textContent = moving() ? 'Make video' : 'Save picture'; }
+function bar() { askFirst(sample, 'Take photos', () => camera(-1)); document.body.classList.toggle('still', !moving()); $('export').textContent = moving() ? 'Make video' : 'Save picture'; }
 
 /* ---------- pictures for the choices ---------- */
 const stills = {};
@@ -110,7 +110,7 @@ const check = (label, key) => { const i = el('input', { type: 'checkbox', checke
 const words = (label, key, props) => field(label, S[key], v => { S[key] = v; touch(); }, props);
 function pickMotion(m) { S.motion = m; S.length = m === 'Photo Tour' ? Math.max(8, 1.6 + S.count * 1.5) : 6; touch(); Tools.render(); again(); }
 const PARTS = {
-  Photos: () => { const p = list[sel]; return [row('', button('Take photos', () => camera(-1), undefined, 'main'), button('Upload photos', () => $('photos').click(), undefined, sample ? 'main' : ''), !sample && button('Remove all', samples)), note(sample ? 'These sample faces were made by a computer. Take or upload your own. Photos stay on this device.' : list.length > S.count ? `The strip has room for ${S.count}, so photos after ${S.count} are left off.` : list.length < S.count ? `The strip has ${S.count} frames, so your photos repeat.` : 'Your photos stay on this device.'),
+  Photos: () => { const p = list[sel]; return [row('', button('Take photos', () => camera(-1), undefined, sample ? '' : 'main'), button('Upload photos', () => $('photos').click()), !sample && button('Remove all', samples)), note(sample ? 'These sample faces were made by a computer. Take or upload your own. Photos stay on this device.' : list.length > S.count ? `The strip has room for ${S.count}, so photos after ${S.count} are left off.` : list.length < S.count ? `The strip has ${S.count} frames, so your photos repeat.` : 'Your photos stay on this device.'),
     group(`Photo ${sel + 1}`, row('', button('Move earlier', () => shiftTo(sel, sel - 1)), button('Move later', () => shiftTo(sel, sel + 1)), button('Replace', () => { swapAt = sel; $('swap').click(); }), button('Retake', () => camera(sel)), button('Remove', () => remove(sel)))), framing(p.crop, () => Clock.redraw()), row('', button('Undo framing', () => { Object.assign(p.crop, { zoom: 1, x: 50, y: 40 }); changed(); }))]; },
   Strip: () => [pickOf('Photos on the strip', [2, 3, 4, 5, 6].map(n => [n, String(n)]), S.count, v => { S.count = v; touch(); }), pickOf('Direction', [[true, 'Down'], [false, 'Across']], S.vertical, v => { S.vertical = v; touch(); }), pickOf('Photo shape', Object.keys(RATIOS).map(k => [k, k]), S.ratio, v => { S.ratio = v; touch(); }),
     group('Borders', inch('Around the edge', 'border', .5), inch('Between photos', 'gap', .5), check('Wider at the bottom', 'bottom')), colourRow(S.edge, ['#ffffff', '#f7f6f2', '#f4ead6', '#1b1816', '#c9bde8', '#e9b23c', '#f0593a'], v => { S.edge = v; touch(); }), pickOf('Corners', [[false, 'Cut square'], [true, 'Rounded']], S.round, v => { S.round = v; touch(); })],
