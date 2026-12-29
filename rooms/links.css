@@ -20,9 +20,8 @@
 .room span{font:400 22px/1.1 var(--display)}
 .room small{font-size:14px;line-height:1.35;color:#d9d0c0}
 .soon a{text-underline-offset:3px}
-@media(min-width:1200px) and (max-width:1599px){.lineup #formats span,.room span{font-size:18px}.lineup #formats small,.room small{font-size:13px}}
-@media(max-width:1199px){
-  .lineup{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(62vw,300px);justify-content:start;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:clamp(20px,4vw,64px);scrollbar-width:none;padding-block:4px}
-  .lineup #formats button,.room{scroll-snap-align:start}
-}
+@media(min-width:1080px) and (max-width:1599px){.lineup #formats span,.room span{font-size:18px}.lineup #formats small,.room small{font-size:13px}}
+/* narrower: every card stays in view, in rows */
+@media(max-width:1079px){.lineup{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px;padding-block:4px}.lineup #formats span,.room span{font-size:19px}}
+@media(max-width:759px){.lineup{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}}
 @media(min-width:1001px) and (min-height:561px){#home .intro{align-content:center;align-items:center;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr)}}
