@@ -16,7 +16,7 @@ function toast(text) { $('toast').textContent = text; $('toast').classList.add('
 /* ---------- the page around each mode ---------- */
 // The same parts, ids and styles as the main editor, so both pages look and behave like it
 function shell({ here, strip, about, drop }) {
-  const rooms = [['Darkroom', 'darkroom'], ['Film Roll', 'film-roll']].map(([n, at]) => n === here ? `<a href="./" aria-current="page">${n}</a>` : `<a href="../${at}/">${n}</a>`).join('');
+  const rooms = [['Darkroom', 'darkroom'], ['Film Roll', 'film-roll'], ['Photo Booth', 'photo-booth'], ['Vintage Portraits', 'vintage-portraits']].map(([n, at]) => n === here ? `<a href="./" aria-current="page">${n}</a>` : `<a href="../${at}/">${n}</a>`).join('');
   const t = document.createElement('template');
   t.innerHTML = `<div id="app">
 <header><a id="brand" href="../" aria-label="Jellyroll, back to the editor" translate="no"><img class="full-name" src="../brand/wordmark.svg" alt=""><img class="short-name" src="../brand/mark.svg" alt=""></a>
