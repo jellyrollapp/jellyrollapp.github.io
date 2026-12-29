@@ -19,7 +19,7 @@ function shell({ here, strip, about, drop }) {
   const rooms = [['Darkroom', 'darkroom'], ['Film Roll', 'film-roll'], ['Photo Booth', 'photo-booth'], ['Vintage Portraits', 'vintage-portraits']].map(([n, at]) => n === here ? `<a href="./" aria-current="page">${n}</a>` : `<a href="../${at}/">${n}</a>`).join('');
   const t = document.createElement('template');
   t.innerHTML = `<div id="app">
-<header><a id="brand" href="../" aria-label="Jellyroll, back to the editor" translate="no"><img class="full-name" src="../brand/wordmark.svg" alt=""><img class="short-name" src="../brand/mark.svg" alt=""></a>
+<header><a id="brand" href="../" aria-label="Jellyroll, back to the front page" translate="no"><img class="full-name" src="../brand/wordmark.svg" alt=""><img class="short-name" src="../brand/mark.svg" alt=""></a>
   <nav id="modes" aria-label="Format"><a href="../" data-mode="deck">Pile</a><a href="../" data-mode="wheel">Fan</a><a href="../" data-mode="clip">Clip</a>${rooms}</nav>
   <a href="https://www.instagram.com/jellyfees/" target="_blank" rel="noopener" translate="no">@jellyfees</a></header>
 ${strip ? '<aside id="strip" aria-label="Your frames"><div class="sprockets" aria-hidden="true"></div><div id="negs"></div><div class="sprockets" aria-hidden="true"></div></aside>' : ''}
@@ -34,7 +34,7 @@ ${strip ? '<aside id="strip" aria-label="Your frames"><div class="sprockets" ari
   <div id="ready" hidden><video playsinline controls loop></video><p id="info"></p><a id="save" class="main button">Save video</a><button id="share" hidden>Share</button><button id="close" class="text">Back to editing</button></div></dialog>`;
   document.body.prepend(t.content);
   // Pile, Fan and Clip open in the main editor on that format. It reads the format from its own saved settings.
-  for (const a of $('modes').querySelectorAll('[data-mode]')) a.onclick = () => { try { const o = JSON.parse(localStorage.getItem('jellyroll2')) || {}; o.mode = a.dataset.mode; localStorage.setItem('jellyroll2', JSON.stringify(o)); localStorage.setItem('jellyroll-seen', '1'); } catch {} };
+  for (const a of $('modes').querySelectorAll('[data-mode]')) a.onclick = () => { try { const o = JSON.parse(localStorage.getItem('jellyroll2')) || {}; o.mode = a.dataset.mode; localStorage.setItem('jellyroll2', JSON.stringify(o)); sessionStorage.setItem('jellyroll-open', '1'); } catch {} };
   $('modes').querySelector('[aria-current]').scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   $('view').addEventListener('click', () => Clock.play(!Clock.playing));
 }

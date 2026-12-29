@@ -689,7 +689,6 @@ function openHome() {
 function closeHome() {
   if ($('home').hidden) return;
   $('home').hidden = true; $('app').inert = false; for (const l of Proofs.live) if (l.home) Proofs.live.delete(l);
-  try { localStorage.setItem('jellyroll-seen', '1'); } catch {}
   wakeAudio(); if (!calm.matches) { setPlaying(true); $('hint').classList.remove('gone'); }
 }
 $('brand').onclick = () => { openHome(); $('homeAdd').focus({ preventScroll: true }); };
@@ -702,8 +701,7 @@ function loadSamples() {
   photos = [['sea', 0, '3 january'], ['city', 1, 'late again'], ['blooms', 2, 'mum’s garden'], ['peaks', 3, 'day two'], ['dunes', 4, '19 may'], ['sea', 1, 'one more swim'], ['night', 5, 'worth the cold'], ['blooms', 7, 'for you'], ['peaks', 8, 'the long way'], ['city', 9, 'home']].map(([k, s, t], i) => shot(paintScene(k, s, .25 + .08 * i), t));
 }
 loadSamples(); sizeStage(); $('safe').hidden = !S.safe; setMode(S.mode);
-let seen = false; try { seen = !!localStorage.getItem('jellyroll-seen'); } catch {}
-if (!seen) openHome();
+if (!$('home').hidden) openHome(); // index.html hides it only for someone who chose Pile, Fan or Clip on another page
 else if (!calm.matches) { setPlaying(true); $('hint').classList.remove('gone'); }
 requestAnimationFrame(loop);
 Promise.all([...HANDS.map(h => `40px "${h}"`), ...Object.values(FONTS).map(f => f.replace('1px', '40px')), '600 40px Figtree'].map(f => document.fonts.load(f))).then(() => { redo(); wordKey = dialKey = ''; inked++; renderPanel(); if (!$('home').hidden) openHome(); }).catch(() => {});
