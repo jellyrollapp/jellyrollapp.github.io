@@ -17,13 +17,17 @@ No build step: open `index.html`, or serve the folder.
 | `gl.js` | WebGL film and prints |
 | `motion.js` | Movement and ready-made moves |
 | `media.js` | Sample pictures, sounds and the MP4 writer |
-| `darkroom/`, `film-roll/` | The two separate pages. Each is only a head and a list of scripts |
-| `rooms/kit.js` | Shared by those two pages: page shell, controls, uploads, preview clock, MP4 and see-through WebM export |
+| `darkroom/`, `film-roll/`, `photo-booth/`, `vintage-portraits/` | The separate pages. Each is only a head and a list of scripts |
+| `rooms/kit.js` | Shared by those pages: page shell, controls, uploads, preview clock, MP4 and see-through WebM export |
 | `rooms/darkroom.js` | Darkroom: a close-up of the print under the developer, how it comes up, its controls |
 | `rooms/film-roll.js` | Film Roll: the strip, the metal gate, how the film advances, its controls |
-| `rooms/home.js`, `rooms/home/` | The two moving cards for those pages on the front page |
-| `rooms/samples/` | Sample photographs for those two pages, with credits and licences in `CREDITS.md` |
-| `rooms/rooms.css`, `rooms/links.css` | Styles for the two pages, and for the links to them |
+| `rooms/prints.js` | Photo Booth and Vintage Portraits: photographic paper, mounts, tables, light, and the camera |
+| `rooms/photo-booth.js` | Photo Booth: the strip, its movements, its controls |
+| `rooms/vintage-portraits.js` | Vintage Portraits: the print and its mount, six styles, ageing, its movements and controls |
+| `rooms/surfaces/` | Photographed table surfaces |
+| `rooms/home.js`, `rooms/home/` | The moving cards for those pages on the front page |
+| `rooms/samples/` | Sample photographs for those pages, with credits and licences in `CREDITS.md` |
+| `rooms/rooms.css`, `rooms/links.css` | Styles for those pages, and for the links to them |
 | `brand/` | Wordmark, mark, app icons and the social picture |
 
 ## Look and feel
@@ -40,3 +44,9 @@ These are separate pages with their own state and drawing code. They read `style
 Each page draws any moment of its animation from the time alone (`sceneAt(t)` in Darkroom, `along(t)` in Film Roll). The preview and the video call the same function, so a video comes out the same on a slow or fast device. Film Roll measures everything in millimetres of real 35mm film. The gate and the camera's inside are traced as solid objects once, then kept as pictures, because they never move.
 
 See-through video is a WebM with two streams, colour and transparency, because MP4 can't hold transparency. Chrome and Edge can make it. MOV with transparency isn't offered: browsers can't encode it.
+
+## Photo Booth and Vintage Portraits
+
+Both describe a print in inches (`strip()`, `print_()`) and hand it to `rooms/prints.js`. That works in two steps. The first shader makes the flat face of the print: tones, paper, grain, fading, dust and wear. It runs only when something about the print changes. The second lays that face on a curled sheet or a mount, on a table, under a window. It runs for every frame, and takes only the time (`sceneAt(t)`).
+
+A portrait is only toned, lit and nudged as a flat picture. Nothing redraws a face, and nothing is sent anywhere. The camera starts only when someone opens it, and stops when they close it, leave the page or switch away.

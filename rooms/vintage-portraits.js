@@ -24,7 +24,7 @@ let maker, plate, photo = null, sample = true, backPic = null, stamp = 0, openMo
 const crop = { zoom: 1, x: 50, y: 30 }, who = { x: 0, y: .22, r: .36 };
 
 /* ---------- the print and what holds it ---------- */
-const lookOf = (o, style) => ({ uStyle: style + 5, uPaper: o.kind, uOvalPic: +(o.shape === 'Oval' && (o.mount === 'none' || o.mount === 'card')), uPaperColour: rgb(o.paper), uBorderColour: rgb(o.edge), uGrain: o.grain / 100, uFade: o.fade / 100, uColourFade: o.dye / 100, uYellow: o.yellow / 100, uDust: o.dust / 100, uScratch: o.scratch / 100, uMarks: o.marks / 100, uTooth: o.tooth / 100, uContrast: (o.contrast - 50) / 50, uSeed: [11, 23, 37, 41, 59, 67][style] });
+const lookOf = (o, style) => ({ uStyle: style + 5, uPaper: o.kind, uOvalPic: +(o.shape === 'Oval' && (o.mount === 'none' || o.mount === 'card')), uPaperColour: paperOf(o.paper), uBorderColour: rgb(o.edge), uGrain: o.grain / 100, uFade: o.fade / 100, uColourFade: o.dye / 100, uYellow: o.yellow / 100, uDust: o.dust / 100, uScratch: o.scratch / 100, uMarks: o.marks / 100, uTooth: o.tooth / 100, uContrast: (o.contrast - 50) / 50, uSeed: [11, 23, 37, 43, 59, 67][style] });
 const dark = hex => { const [r, g, b] = rgb(hex); return r * .3 + g * .59 + b * .11 < .42; };
 function print_(o = S, style = S.style, words = true) {
   const mount = MOUNTS[o.mount], behind = mount > 1, b = behind ? 0 : o.border, [w, h] = SHAPES[behind && o.shape === 'Oval' ? 'Rectangle' : o.shape], caption = words && S.caption.trim(), imprint = words && S.imprint.trim(), when = words && S.date && dateText(S.day, S.form), number = words && S.number.trim();
@@ -47,7 +47,7 @@ function sceneAt(t, O) {
   if (m === 'Living Portrait') { const breath = n => Math.sin(2 * Math.PI * Math.max(1, Math.round(L * .24)) * t / L + n); now.uLive = [.0075 * k * (breath(0) + .12 * breath(1) ** 2), .0085 * k * wob(t, L, .16, 4), .0050 * k * wob(t, L, .13, 9), 0]; }
   else if (m === 'Film Memory') { now.uFilm = .62 * k; now.uExpose = 1 + .030 * k * wob(t, L, 2.3, 1) + .022 * k * wob(t, L, 5.1, 2); const j = Math.floor(t * 24 + 1e-4); now.uLive = [0, 0, .0010 * k * (rand(j) - .5), 0]; }
   else if (m === 'Light Leak') { const p = clamp((t / L - .06) / .88, 0, 1); now.uLeakAt = mix(-2.1, 2.1, p); now.uLeak = Math.min(1, .82 * k) * smooth(clamp(p * 6, 0, 1)) * smooth(clamp((1 - p) * 6, 0, 1)); now.uWin = [-.44 + .16 * Math.sin(Math.PI * p), .62 - .06 * Math.sin(Math.PI * p)]; }
-  else if (m === 'Photograph Developing') { const to = L - S.hold - ends(), p = clamp((t - .7) / (to - .7), 0, 1); now.uDev = p ** 1.15; now.uWet = .85 * (1 - smooth(clamp((t - to + .8) / 1.6, 0, 1))); now.uExpose = smooth(clamp((t + .03) / .5, 0, 1)) * (ends() ? 1 - smooth(clamp((t - L + ends()) / .7, 0, 1)) : 1); now.uWin = [-.44 + .08 * wob(t, L, .15, 2), .62]; }
+  else if (m === 'Photograph Developing') { const to = L - S.hold - ends(), p = clamp((t - .7) / (to - .7), 0, 1); now.uDev = p ** 1.15; now.uWet = .85 * (1 - smooth(clamp((t - to + .8) / 1.6, 0, 1))); now.uExpose = (smooth(clamp(t / .5, 0, 1)) * (ends() ? 1 - smooth(clamp((t - L + ends()) / .7, 0, 1)) : 1)) ** 2.2; now.uWin = [-.44 + .08 * wob(t, L, .15, 2), .62]; }
   else if (m === 'Depth Memory') { now.uDeep = [.020 * k * Math.sin(a), .0085 * k * Math.cos(a)]; now.uTilt = [-.022 * k * Math.sin(a), .012 * k * Math.cos(a)]; push = 1 + .012 * k * Math.sin(a - .6); }
   else if (m === 'Still Memory') { now.uTilt = [.050 * k * Math.sin(a), .036 * k * Math.cos(a)]; turn += .016 * k * Math.sin(a + .7); now.uPos[2] = .03; now.uWin = [-.40 + .12 * Math.sin(a), .57 + .06 * Math.cos(a)]; push = 1 + .010 * Math.sin(a); }
   now.uPos[2] += Math.abs(now.uTilt[0]) * O[0] + Math.abs(now.uTilt[1]) * O[1]; return { now, turn, push };
@@ -101,13 +101,13 @@ const PARTS = {
 const whole = s => { const m = s.mount || s; return { W: m.W, H: m.H, k: Math.min(500, maker.limit / Math.max(m.W, m.H)) }; };
 async function still(type) {
   if (Video.busy) return; const [w, h] = sizeOf(S.size, S.res === '4K' ? 2160 : 1080), keep = S.motion;
-  try { await maker.tops[S.back]; S.motion = 'None'; plate.size(w, h); draw(0); await savePicture(copyOf(plate.canvas), type, 'jellyroll-portrait', `Saved your portrait, ${w} × ${h}`); } catch (e) { console.error(e); toast('Couldn’t save the picture. Try 1080p. Your device may be low on memory.'); } finally { S.motion = keep; Clock.redraw(); }
+  try { await maker.ready(S.back); S.motion = 'None'; plate.size(w, h); draw(0); await savePicture(copyOf(plate.canvas), type, 'jellyroll-portrait', `Saved your portrait, ${w} × ${h}`); } catch (e) { console.error(e); toast('Couldn’t save the picture. Try 1080p. Your device may be low on memory.'); } finally { S.motion = keep; Clock.redraw(); }
 }
 async function flat(type) {
   if (Video.busy) return; const s = print_(), o = whole(s), w = Math.round(o.W * o.k), h = Math.round(o.H * o.k);
   try { const v = maker.prepare(s, 4096); plate.size(w, h); maker.paint(w, h, { ...v, uFlat: 1 }); const c = canvasOf(w, h), g = c.getContext('2d'); if (type !== 'image/png') { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); } g.drawImage(plate.canvas, 0, 0); await savePicture(c, type, 'jellyroll-portrait-to-print', `Saved your portrait, ${w} × ${h}`); } catch (e) { console.error(e); toast('Couldn’t save the portrait. Your device may be low on memory.'); } finally { Clock.redraw(); }
 }
-async function make() { await maker.tops[S.back]; const [w, h] = sizeOf(S.size, S.res === '4K' ? 2160 : 1080); Video.make({ w, h, fps: S.fps, length: length(), alpha: S.back === 'clear', plate, draw, name: 'jellyroll-portrait' }); }
+async function make() { await maker.ready(S.back); const [w, h] = sizeOf(S.size, S.res === '4K' ? 2160 : 1080); Video.make({ w, h, fps: S.fps, length: length(), alpha: S.back === 'clear', plate, draw, name: 'jellyroll-portrait' }); }
 function bar() { document.body.classList.toggle('still', !moving()); $('export').textContent = moving() ? 'Make video' : 'Save picture'; }
 const ICONS = { Photo: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>', Style: '<path d="M4 3h16v18H4zM8 18c0-3 1.500-4.500 4-4.500s4 1.500 4 4.500"/><circle cx="12" cy="9.500" r="2.500"/>', Print: '<path d="M3 3h18v18H3zM7 7h10v10H7z"/>', Words: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 8l3 3"/>', Motion: '<path d="M4 12h13M12 6l6 6-6 6M4 6h4M4 18h4"/>', Scene: '<path d="M3 9h18M5 9v11M19 9v11M7 9l2-5h6l2 5"/>', Export: '<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>' };
 

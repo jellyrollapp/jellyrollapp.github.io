@@ -13,3 +13,11 @@ Cropped to squares from the originals. Free to use, change and share under the l
 | `dome.jpg` | [Snow-Capped Mountain](https://www.pexels.com/photo/photo-of-snow-capped-mountain-during-evening-2440024/) | Pexels |
 
 Licences: [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [Unsplash](https://unsplash.com/license), [Pexels](https://www.pexels.com/license/). Taken from the [elementary OS wallpapers](https://github.com/elementary/wallpapers), which list them.
+
+## Sample faces
+
+`asha.jpg` and `booth-1.jpg` to `booth-4.jpg` come from [faker-js/assets-person-portrait](https://github.com/faker-js/assets-person-portrait), CC0. They were made by a computer and show no real person.
+
+## Table surfaces (`rooms/surfaces/`)
+
+From [Poly Haven](https://polyhaven.com), CC0: `oak.jpg` is Oak Veneer 01, `walnut.jpg` is Wood Table 001, `linen.jpg` is Rough Linen.

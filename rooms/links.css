@@ -1,15 +1,15 @@
-/* How the main page reaches Darkroom and Film Roll: header links, and their two cards on the front page */
+/* How the main page reaches the separate rooms: header links, and their cards on the front page */
 #rooms{display:none;gap:3px}
 #rooms a,#moreRooms a{display:flex;align-items:center;min-height:44px;padding:4px 12px;border-radius:var(--r);color:inherit;font-weight:600;font-size:var(--t-m);text-decoration:none;white-space:nowrap}
 #rooms a:hover,#moreRooms a:hover{background:var(--well)}
 #more{padding:0;width:40px;flex:none}
 #moreRooms{position:fixed;inset:auto;top:calc(max(8px,env(safe-area-inset-top)) + 50px);right:12px;margin:0;border:0;padding:6px;border-radius:10px;background:var(--paper);color:var(--ink);box-shadow:var(--lift)}
-@media(min-width:760px) and (max-width:999px){#more{justify-self:end;position:absolute;right:120px}}
-@media(min-width:1000px){#more{display:none}#rooms{display:flex}header{grid-template-columns:1fr auto auto 1fr}}
+@media(min-width:760px) and (max-width:1239px){#more{justify-self:end;position:absolute;right:120px}}
+@media(min-width:1240px){#more{display:none}#rooms{display:flex}header{grid-template-columns:1fr auto auto 1fr}}
 @media(max-width:350px){#more{width:34px}}
 
-/* front page: five cards in one row. #formats keeps its three buttons; its box steps aside so all five share this grid */
-.lineup{display:grid;grid-template-columns:repeat(5,minmax(0,calc((100dvh - 440px)*1.12)));justify-content:center;gap:clamp(12px,1.4vw,22px);padding-inline:clamp(20px,4vw,64px)}
+/* front page: every format in one row. #formats keeps its three buttons; its box steps aside so all share this grid */
+.lineup{display:grid;grid-template-columns:repeat(7,minmax(0,calc((100dvh - 440px)*1.12)));justify-content:center;gap:clamp(12px,1.2vw,22px);padding-inline:clamp(20px,4vw,64px)}
 .lineup #formats{display:contents}
 .lineup #formats button,.room{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:4px;align-items:start;justify-items:start;text-align:left}
 .room{color:inherit;text-decoration:none;border-radius:var(--r-print)}
@@ -20,7 +20,8 @@
 .room span{font:400 22px/1.1 var(--display)}
 .room small{font-size:14px;line-height:1.35;color:#d9d0c0}
 .soon a{text-underline-offset:3px}
-@media(max-width:999px){
+@media(min-width:1200px) and (max-width:1599px){.lineup #formats span,.room span{font-size:18px}.lineup #formats small,.room small{font-size:13px}}
+@media(max-width:1199px){
   .lineup{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(62vw,300px);justify-content:start;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:clamp(20px,4vw,64px);scrollbar-width:none;padding-block:4px}
   .lineup #formats button,.room{scroll-snap-align:start}
 }

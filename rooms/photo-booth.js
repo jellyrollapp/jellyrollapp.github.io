@@ -20,7 +20,7 @@ let maker, plate, list = [], sample = true, sel = 0, serial = 1, backPic = null,
 const shotOf = c => ({ id: serial++, c, mini: mini(c), levels: levelsOf(c), crop: { zoom: 1, x: 50, y: 40 } });
 
 /* ---------- the strip ---------- */
-const lookOf = (o = S, style = S.style) => ({ uStyle: style, uPaper: o.finish, uOvalPic: 0, uPaperColour: rgb(o.paper), uBorderColour: rgb(o.edge), uGrain: o.grain / 100, uFade: o.fade / 100, uColourFade: o.fade / 100, uYellow: o.yellow / 100, uDust: o.dust / 100, uScratch: o.scratch / 100, uMarks: o.marks / 100, uTooth: o.tooth / 100, uContrast: (o.contrast - 50) / 50, uSeed: 3 });
+const lookOf = (o = S, style = S.style) => ({ uStyle: style, uPaper: o.finish, uOvalPic: 0, uPaperColour: paperOf(o.paper), uBorderColour: rgb(o.edge), uGrain: o.grain / 100, uFade: o.fade / 100, uColourFade: o.fade / 100, uYellow: o.yellow / 100, uDust: o.dust / 100, uScratch: o.scratch / 100, uMarks: o.marks / 100, uTooth: o.tooth / 100, uContrast: (o.contrast - 50) / 50, uSeed: 3 });
 function strip(o = S, style = S.style, words = true) {
   const n = o.count, b = o.border, g = o.gap, a = RATIOS[o.ratio], when = words && S.date && [dateText(S.day, S.form), S.time].filter(Boolean).join('  '), onEdge = when && S.place === 'border', note = words && S.note.trim(), imprint = words && S.imprint.trim();
   const fw = o.vertical ? WIDE - 2 * b : (WIDE - 2 * b) * a, fh = fw / a, need = (note ? .40 : 0) + (onEdge || imprint ? .19 : 0), foot = Math.max(o.bottom ? b + .5 : b, need ? need + b * .55 : 0);
@@ -48,7 +48,7 @@ function sceneAt(t, O) {
   } else if (m === 'Print Drop') {
     const from = .25, T = .78, p = clamp((t - from) / T, 0, 1), after = t - from - T, air = 1 - p; pos[1] = air * air * 2.9 + (after < 0 ? 0 : -.05 * (1 - Math.exp(-after * 7))) + .05; pos[0] = -.55 * air * air; pos[2] = 2.1 * (1 - p * p) + (after > 0 ? Math.abs(settle(after, 15, 7)) * .10 : 0); turn = rest + .85 * air + (after > 0 ? .05 * Math.exp(-after * 6) - .0 : .05); tilt = [.38 * air * Math.cos(t * 5), .30 * air * Math.sin(t * 6 + 1)]; const flex = after > 0 ? 1 + settle(after, 24, 5) * .9 : 1 + .8 * air; c = c.map(v => v * flex); if (p <= 0) pos[1] = 9;
     if (leave) { pos[2] += leave * 1.5; pos[1] -= leave * 4.4; turn -= leave * .5; tilt[1] += leave * .12; }
-  } else if (m === 'Photo Development') { const p = clamp((t - .6) / (L - S.hold - ends() - .6), 0, 1); out.uDev = p ** 1.15; out.uWet = .85 * (1 - smooth(clamp((t - (L - S.hold - ends()) + .8) / 1.6, 0, 1))); out.uExpose = smooth(clamp((t + .03) / .5, 0, 1)) * (ends() ? 1 - smooth(clamp((t - end) / .7, 0, 1)) : 1); out.uWin = [-.44 + .10 * wob(t, L, .15, 2), .62]; }
+  } else if (m === 'Photo Development') { const p = clamp((t - .6) / (L - S.hold - ends() - .6), 0, 1); out.uDev = p ** 1.15; out.uWet = .85 * (1 - smooth(clamp((t - (L - S.hold - ends()) + .8) / 1.6, 0, 1))); out.uExpose = (smooth(clamp(t / .5, 0, 1)) * (ends() ? 1 - smooth(clamp((t - L + ends()) / .7, 0, 1)) : 1)) ** 2.2; out.uWin = [-.44 + .10 * wob(t, L, .15, 2), .62]; }
   else if (m === 'Memory Loop') { const a = 2 * Math.PI * t / L; tilt = [.075 * Math.sin(a), .055 * Math.cos(a)]; turn = rest + .028 * Math.sin(a + .7); pos[2] = .06 + .02 * Math.sin(a); out.uWin = [-.40 + .13 * Math.sin(a), .56 + .07 * Math.cos(a)]; out.push = 1 + .012 * Math.sin(a); }
   pos[2] += Math.abs(tilt[0]) * O[0] + Math.abs(tilt[1]) * O[1]; return { pos, turn, tilt, c, out, booth };
 }
@@ -118,13 +118,13 @@ function exportParts() {
 const printScale = s => Math.min(600, maker.limit / Math.max(s.W, s.H));
 async function still(type) {
   if (Video.busy) return; const [w, h] = sizeOf(S.size, S.res === '4K' ? 2160 : 1080), keep = S.motion;
-  try { await maker.tops[S.back]; S.motion = keep === 'Print Ejection' || keep === 'None' ? keep : 'None'; plate.size(w, h); draw(S.motion === 'None' ? 0 : length() - ends() - .05); const c = copyOf(plate.canvas); await savePicture(c, type, 'jellyroll-photo-strip', `Saved your picture, ${w} × ${h}`); } catch (e) { console.error(e); toast('Couldn’t save the picture. Try 1080p. Your device may be low on memory.'); } finally { S.motion = keep; Clock.redraw(); }
+  try { await maker.ready(S.back); S.motion = keep === 'Print Ejection' || keep === 'None' ? keep : 'None'; plate.size(w, h); draw(S.motion === 'None' ? 0 : length() - ends() - .05); const c = copyOf(plate.canvas); await savePicture(c, type, 'jellyroll-photo-strip', `Saved your picture, ${w} × ${h}`); } catch (e) { console.error(e); toast('Couldn’t save the picture. Try 1080p. Your device may be low on memory.'); } finally { S.motion = keep; Clock.redraw(); }
 }
 async function flat(type) {
   if (Video.busy) return; const s = strip(), k = printScale(s), w = Math.round(s.W * k), h = Math.round(s.H * k);
   try { const v = maker.prepare(s, 4096); plate.size(w, h); maker.paint(w, h, { ...v, uFlat: 1 }); const c = canvasOf(w, h), g = c.getContext('2d'); if (type !== 'image/png') { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); } g.drawImage(plate.canvas, 0, 0); await savePicture(c, type, 'jellyroll-strip-to-print', `Saved your strip, ${w} × ${h}`); } catch (e) { console.error(e); toast('Couldn’t save the strip. Your device may be low on memory.'); } finally { Clock.redraw(); }
 }
-async function make() { await maker.tops[S.back]; const [w, h] = sizeOf(S.size, S.res === '4K' ? 2160 : 1080); Video.make({ w, h, fps: S.fps, length: length(), alpha: S.back === 'clear', plate, draw, name: 'jellyroll-photo-booth' }); }
+async function make() { await maker.ready(S.back); const [w, h] = sizeOf(S.size, S.res === '4K' ? 2160 : 1080); Video.make({ w, h, fps: S.fps, length: length(), alpha: S.back === 'clear', plate, draw, name: 'jellyroll-photo-booth' }); }
 const ICONS = { Photos: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>', Strip: '<path d="M8 2h8v20H8zM10 4h4v4h-4zM10 10h4v4h-4zM10 16h4v4h-4z"/>', Style: '<path d="M4 4h16v16H4zM4 15l5-5 5 5 2-2 4 4"/>', Words: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 8l3 3"/>', Motion: '<path d="M4 12h13M12 6l6 6-6 6M4 6h4M4 18h4"/>', Scene: '<path d="M3 9h18M5 9v11M19 9v11M7 9l2-5h6l2 5"/>', Export: '<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>' };
 
 (async () => { try {

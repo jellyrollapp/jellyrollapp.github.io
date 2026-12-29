@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bagel+Fat+One&family=Caveat&family=Covered+By+Your+Grace&family=DM+Serif+Display:ital@0;1&family=Figtree:wght@300;400;600;700&family=Gochi+Hand&family=Homemade+Apple&family=Nothing+You+Could+Do&family=Permanent+Marker&family=Reenie+Beanie&family=Rock+Salt&display=swap">
 <link rel="stylesheet" href="style.css?v=5">
-<link rel="stylesheet" href="rooms/links.css?v=2">
+<link rel="stylesheet" href="rooms/links.css?v=3">
 </head>
 <body data-mode="deck">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -45,19 +45,21 @@
       <div id="formats" role="group" aria-label="Start with a format"></div>
       <a class="room" href="darkroom/"><video muted loop playsinline preload="none" poster="rooms/home/darkroom.jpg" src="rooms/home/darkroom.mp4" aria-hidden="true" tabindex="-1"></video><span>Darkroom</span><small>One photo, coming up slowly in the developer.</small></a>
       <a class="room" href="film-roll/"><video muted loop playsinline preload="none" poster="rooms/home/film-roll.jpg" src="rooms/home/film-roll.mp4" aria-hidden="true" tabindex="-1"></video><span>Film Roll</span><small>Your photos on 35mm film, pulled through a camera.</small></a>
+      <a class="room" href="photo-booth/"><video muted loop playsinline preload="none" poster="rooms/home/photo-booth.jpg" src="rooms/home/photo-booth.mp4" aria-hidden="true" tabindex="-1"></video><span>Photo Booth</span><small>Take or add photos and print them as a strip.</small></a>
+      <a class="room" href="vintage-portraits/"><video muted loop playsinline preload="none" poster="rooms/home/vintage-portraits.jpg" src="rooms/home/vintage-portraits.mp4" aria-hidden="true" tabindex="-1"></video><span>Vintage Portraits</span><small>One portrait, printed like an old studio photograph.</small></a>
     </div>
     <div class="sprockets" aria-hidden="true"></div>
   </div>
-  <p class="soon"><span><a href="https://www.instagram.com/jellyfees/" target="_blank" rel="noopener">Follow <span translate="no">@jellyfees</span> on Instagram</a> for new features, posts and inspiration.</span> <span>Not ready yet: photo booth strips and depth loops.</span></p>
+  <p class="soon"><span><a href="https://www.instagram.com/jellyfees/" target="_blank" rel="noopener">Follow <span translate="no">@jellyfees</span> on Instagram</a> for new features, posts and inspiration.</span> <span>Not ready yet: depth loops.</span></p>
 </section>
 
 <div id="app">
 <header>
   <button id="brand" aria-label="Jellyroll, back to the front page" translate="no"><svg class="full-name" aria-hidden="true"><use href="#wordmark"/></svg><svg class="short-name" aria-hidden="true"><use href="#mark"/></svg></button>
   <div id="modes" role="group" aria-label="Format"></div>
-  <nav id="rooms" aria-label="Darkroom and Film Roll"><a href="darkroom/">Darkroom</a><a href="film-roll/">Film Roll</a></nav>
-  <button id="more" popovertarget="moreRooms" aria-label="More: Darkroom and Film Roll"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></button>
-  <nav id="moreRooms" popover aria-label="More"><a href="darkroom/">Darkroom</a><a href="film-roll/">Film Roll</a></nav>
+  <nav id="rooms" aria-label="More formats"><a href="darkroom/">Darkroom</a><a href="film-roll/">Film Roll</a><a href="photo-booth/">Photo Booth</a><a href="vintage-portraits/">Vintage Portraits</a></nav>
+  <button id="more" popovertarget="moreRooms" aria-label="More formats"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></button>
+  <nav id="moreRooms" popover aria-label="More formats"><a href="darkroom/">Darkroom</a><a href="film-roll/">Film Roll</a><a href="photo-booth/">Photo Booth</a><a href="vintage-portraits/">Vintage Portraits</a></nav>
   <a href="https://www.instagram.com/jellyfees/" target="_blank" rel="noopener" translate="no">@jellyfees</a>
 </header>
 <aside id="strip" aria-label="Your prints"><div class="sprockets" aria-hidden="true"></div><div id="negs"></div><div class="sprockets" aria-hidden="true"></div></aside>
@@ -106,6 +108,6 @@
     <button id="close" class="text">Back to editing</button>
   </div>
 </dialog>
-<script src="gl.js?v=5"></script><script src="motion.js?v=5"></script><script src="media.js?v=5"></script><script src="proofs.js?v=5"></script><script src="app.js?v=5"></script><script src="rooms/home.js?v=1"></script>
+<script src="gl.js?v=5"></script><script src="motion.js?v=5"></script><script src="media.js?v=5"></script><script src="proofs.js?v=5"></script><script src="app.js?v=5"></script><script src="rooms/home.js?v=2"></script>
 </body>
 </html>

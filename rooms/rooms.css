@@ -90,3 +90,6 @@
 .cam-wait{display:flex;gap:4px}
 .cam-wait button{min-height:52px;padding-inline:12px}
 @media(max-width:560px){.cam-wait{flex:0 0 100%;justify-content:center}.cam-wait button{min-height:42px}}
+
+/* seven tabs on a phone */
+@media(max-width:480px){.booth #tabs,.portraits #tabs{padding-inline:2px}.booth #tabs button,.portraits #tabs button{flex:1 0 44px}}
