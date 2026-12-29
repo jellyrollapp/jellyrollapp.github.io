@@ -178,12 +178,12 @@ const sizeOf = (name, short) => { const [a, b] = SIZES[name], k = short / Math.m
 const shapeIcon = name => { const [a, b] = SIZES[name], k = 18 / Math.max(a, b), w = a * k, h = b * k; return svg(`<rect x="${(22 - w) / 2}" y="${(22 - h) / 2}" width="${w}" height="${h}" rx="1"/>`, '0 0 22 22'); };
 const cover = (g, img, w, h) => { const k = Math.max(w / img.width, h / img.height); g.drawImage(img, (w - img.width * k) / 2, (h - img.height * k) / 2, img.width * k, img.height * k); };
 // The choices under Backdrop. extra: [[value, text]] for the page's own scenes
-function backdropParts(S, extra, hasPicture, changed) {
+function backdropParts(S, extra, hasPicture, changed, green = 'One flat green (#00b140) with no shadow or texture on it, so a video app can remove it cleanly.') {
   const set = v => { S.back = v; changed(); Tools.render(); }, chosen = S.back === GREEN ? GREEN : S.back[0] === '#' ? 'colour' : S.back;
   return [pickOf('Behind it', [...extra, [GREEN, 'Green screen'], ['colour', 'Colour'], ['picture', 'Your picture']], chosen, v => { if (v === 'picture' && !hasPicture) return $('backfile').click(); S.back = v === 'colour' ? '#f4efe6' : v; changed(); }),
     chosen === 'colour' && colourRow(S.back, ['#ffffff', '#f4efe6', '#1b1816', '#f0593a', '#e9b23c', '#c9bde8', '#cfdf82', '#a9c7e0'], v => { S.back = v; changed(); }),
     chosen === 'picture' && row('', button('Change picture', () => $('backfile').click())),
-    chosen === GREEN && note('One flat green (#00b140) with no shadow or texture on it, so a video app can remove it cleanly.')];
+    chosen === GREEN && note(green)];
 }
 function colourRow(value, list, set) {
   const own = el('input', { type: 'color', className: 'dot', value: value[0] === '#' ? value : '#888888' }); own.setAttribute('aria-label', 'Pick any colour'); own.oninput = () => set(own.value);

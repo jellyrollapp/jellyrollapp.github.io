@@ -104,7 +104,8 @@ uniform float uDev, uWet, uTick, uFilm, uExpose, uLeak, uLeakAt, uHide, uGrainCa
 out vec4 outColour;
 ${KIT_NOISE}
 ${OUTLINE}
-const vec3 L = vec3(-.4407, .5342, .7213);
+uniform vec3 uSun; uniform float uShots[6], uSeen; uniform vec4 uShotAt; // uShotAt: how many, 10 plus the lower edge of the photos when they run across, first edge, step
+#define L uSun
 vec2 local(vec2 p){ p -= uPos.xy; return vec2(dot(p, uTurn), dot(p, vec2(-uTurn.y, uTurn.x))); }
 float rise(vec2 q){ vec2 u = clamp(q / uO, -1.15, 1.15); return uCurl.x * u.y * u.y + uCurl.y * u.x * u.x + uCurl.z * pow(clamp((u.x + u.y) * .5, 0., 1.), 3.) + uCurl.w * pow(clamp((-u.x - u.y * .8) * .55, 0., 1.), 3.) + .10 * (uCurl.x + uCurl.y) * (vnoise(q * 1.7 + 4.) - .5) + dot(q, uTilt); }
 vec3 at(vec3 o, vec3 d, float z){ return o + d * ((z - o.z) / d.z); }
@@ -131,17 +132,22 @@ vec2 moved(vec2 q){ // small movements of the picture inside its frame. The pape
 vec4 faceTex(sampler2D t, vec2 q, float px){ return textureLod(t, vec2(.5 + .5 * q.x / uP.x, .5 - .5 * q.y / uP.y), max(0., log2(max(px, 1e-5) * float(textureSize(t, 0).y) / (2. * uP.y)))); }
 vec3 face(vec2 q, float px){
   vec2 m = moved(q); vec3 f = lin(faceTex(uFace, m, px).rgb);
-  if (uDev < 1.) { vec3 b = lin(faceTex(uBare, q, px).rgb); float slow = fbm(q * 1.35 + 3.) - .5, mid = 4. * uDev * (1. - uDev), here = uDev + mid * (slow * .55 + q.y / uP.y * .08); vec3 r = clamp(f / b, .004, 1.); float deep = pow(lum(r), .4545), a = clamp((here - mix(.04, .56, pow(deep, .7))) / max(.05, 1. - mix(.04, .56, pow(deep, .7))), 0., 1.); a = mix(pow(a, 1.4), a, uDev); f = b * pow(r, vec3(a)) * mix(vec3(1), vec3(1.0, .93, .84), mid * .5); }
+  float dev = uDev; if (uShotAt.x > 0.) { bool across = uShotAt.y > 5.; dev = uShots[int(across && q.y < uShotAt.y - 10. ? uShotAt.x - 1. : clamp(floor(((across ? q.x : -q.y) - uShotAt.z) / uShotAt.w), 0., uShotAt.x - 1.))]; } // words under a sideways strip come up with the last photo
+
+  if (dev < 1.) { vec3 b = lin(faceTex(uBare, q, px).rgb); float slow = fbm(q * 1.35 + 3.) - .5, mid = 4. * dev * (1. - dev), here = dev + mid * (slow * .55 + q.y / uP.y * .08); vec3 r = clamp(f / b, .004, 1.); float deep = pow(lum(r), .4545), a = clamp((here - mix(.04, .56, pow(deep, .7))) / max(.05, 1. - mix(.04, .56, pow(deep, .7))), 0., 1.); a = mix(pow(a, 1.4), a, dev); f = b * pow(r, vec3(a)) * mix(vec3(1), vec3(1.0, .93, .84), mid * .5); }
   vec2 v = (q - uPic.xy) / uPic.zw; float in_ = step(max(abs(v.x), abs(v.y)), 1.);
   if (uFilm > 0. && in_ > 0.) { float t = uTick; vec2 s = q / uInch; float sp = 0.; for (float i = 0.; i < 5.; i++) { vec2 c = (vec2(hash(vec2(t, i)), hash(vec2(t, i + 20.))) * 2. - 1.) * uPic.zw / uInch; vec2 p = s - uPic.xy / uInch - c; float th = 6.28 * hash(vec2(t, i + 40.)); p = vec2(cos(th) * p.x + sin(th) * p.y, -sin(th) * p.x + cos(th) * p.y); float on = step(.45, hash(vec2(t, i + 60.))); sp += on * (1. - smoothstep(.008, .022, length(p * vec2(1., .30 + .7 * hash(vec2(i, t)))) - .006)); } float line = (1. - smoothstep(.002, .007, abs(s.x - uPic.x / uInch - (hash(vec2(floor(t / 9.), 3.)) * 1.5 - .75) * uPic.z / uInch - .01 * sin(s.y * 2. + t)))) * step(.5, hash(vec2(floor(t / 9.), 5.))) * .35;
     float g = (vnoise(s * 95. + hash(vec2(t, 1.)) * 90.) + vnoise(s * 48. + hash(vec2(t, 2.)) * 90.) - 1.); f *= 1. + uFilm * (.10 * (hash(vec2(t, 9.)) - .5) + .05 * sin(q.y * 2.4 + t * .9)); f *= exp(g * uFilm * .55); f = mix(f, vec3(.86, .82, .72), clamp((sp * .75 + line) * uFilm, 0., .8)); }
   if (uLeak > 0.) { float a = dot(q / uP, vec2(.93, .37)), w = a - uLeakAt + .16 * sin(q.y / uP.y * 2.1 + 1.); float band = exp(-w * w * 5.5), hot = exp(-w * w * 30.); f = 1. - (1. - min(f, 1.)) * (1. - clamp(uLeak * (band * vec3(.62, .20, .050) + hot * vec3(.24, .16, .070)), 0., 1.)); }
   return f;
 }
+// Sun through a tall window with panes, falling across everything. uPane: how strong, and where it has got to
+uniform vec3 uPane;
+float pane(vec2 p){ if (uPane.x <= 0.) return 1.; p -= uPane.yz; vec2 q = vec2(p.x + p.y * .42, p.y * .92 - p.x * .16); float w = .045, b = 1. - smoothstep(-w, w, box(q, vec2(.72, 1.25), .01)); vec2 g = abs(vec2(q.x, mod(q.y + 1.25, .8333) - .4167)); b *= smoothstep(.015, .015 + w * 1.3, g.x) * smoothstep(.0, w * 1.3, .4167 - g.y - .012); return mix(1. - .74 * uPane.x, 1. + .16 * uPane.x, b); }
 // Light arriving on a sheet and what it sends back
 vec3 lit(vec3 albedo, vec3 n, vec3 rd, int skin, float gloss, vec3 hit){
   float key = max(dot(n, L), 0.) / L.z, fall = 1. + .10 * dot(hit.xy, vec2(-.5, .6)); vec3 amb = vec3(.30, .305, .32), sun = mix(vec3(.72, .70, .665), vec3(.77, .69, .57), uWarm);
-  vec3 o = albedo * (amb * (.75 + .25 * n.z) + sun * key * fall); float rough = skin == 1 ? .035 : skin == 2 ? .16 : skin == 0 ? .42 : .60; rough = mix(rough, .03, uWet); float cosI = clamp(dot(-rd, n), 0., 1.), fr = (.042 + .5 * pow(1. - cosI, 5.)) * (skin == 1 ? 1. : skin == 2 ? .85 : .55) * gloss; fr = max(fr, uWet * .045); return o * (1. - fr) + mirror(reflect(rd, n), rough) * fr;
+  vec3 o = albedo * (amb * (.75 + .25 * n.z) + sun * key * fall * pane(hit.xy)); float rough = skin == 1 ? .035 : skin == 2 ? .16 : skin == 0 ? .42 : .60; rough = mix(rough, .03, uWet); float cosI = clamp(dot(-rd, n), 0., 1.), fr = (.042 + .5 * pow(1. - cosI, 5.)) * (skin == 1 ? 1. : skin == 2 ? .85 : .55) * gloss; fr = max(fr, uWet * .045); return o * (1. - fr) + mirror(reflect(rd, n), rough) * fr;
 }
 vec3 world(vec2 slope){ vec2 g = vec2(slope.x * uTurn.x - slope.y * uTurn.y, slope.x * uTurn.y + slope.y * uTurn.x); return normalize(vec3(-g, 1.)); }
 vec3 card(vec2 q, float px){ vec2 s = q / uInch; float side = -box(q, uO, .01) / uInch, cloud = fbm(s * .9 + 13.); vec3 c = lin(uCardColour) * .9; c *= .975 + .05 * (vnoise(s * vec2(46., 20.)) * .5 + vnoise(s * vec2(20., 52.)) * .5); c *= mix(vec3(1), vec3(.84, .71, .52), uCardWear * (.35 + .9 * (1. - smoothstep(0., .8, side + (cloud - .5) * .6)))); c *= mix(vec3(1), vec3(.72, .56, .40), uCardWear * foxing(s, 3.) * .75);
@@ -181,7 +187,7 @@ void main(){
   vec2 lo = L.xy / L.z; vec2 qs = local(gp); float zz = max(uPos.z + rise(clamp(qs, -uO, uO)), 0.) + uThick; qs = local(gp + lo * zz); zz = max(uPos.z + rise(clamp(qs, -uO, uO)), 0.) + uThick; qs = local(gp + lo * zz);
   float ds = uMount == 0 && uShape == 1 ? oval(qs, uO) : box(qs, uO, uRound + .01), pen = .006 + zz * .42, sh = (1. - smoothstep(-pen, pen, ds)) * .80 / (1. + zz * .50); vec2 q0 = local(gp); float dn = uShape == 1 && uMount == 0 ? oval(q0, uO) : box(q0, uO, uRound), am = exp(-max(dn, 0.) / (.016 + zz * .7)) * .66 / (1. + zz * 4.), am2 = exp(-max(dn, 0.) / .20) * .13 / (1. + zz * 2.); if (uHide > 0.) { float cut = 1. - smoothstep(-.03, .02, gp.y - uHide); sh *= cut; am *= cut; am2 *= cut; } float dark = 1. - (1. - sh * uShadow) * (1. - am * uShadow) * (1. - am2 * uShadow);
   vec3 col = vec3(0);
-  if (!alone) { float shine; vec3 g; if (uTopKind == 5) g = bay(gp, rd, 1. - dark); else { g = ground(gp, rd, shine); vec3 n = vec3(0, 0, 1); float grey = lum(g); vec3 amb = vec3(.30, .305, .32), sun = mix(vec3(.72, .70, .665), vec3(.77, .69, .57), uWarm); float pool = 1.02 + .16 * dot(gp, vec2(-.42, .5)); g = g * (amb * (1. - .75 * (am + am2) * uShadow) + sun * pool * (1. - sh * uShadow)); g += shine * .040 * mirror(reflect(rd, normalize(vec3((grey - .1) * .10, (vnoise(gp * 7.) - .5) * .03, 1.))), .22) * (1. - .85 * dark); } col = g; }
+  if (!alone) { float shine; vec3 g; if (uTopKind == 5) g = bay(gp, rd, 1. - dark); else { g = ground(gp, rd, shine); vec3 n = vec3(0, 0, 1); float grey = lum(g); vec3 amb = vec3(.30, .305, .32), sun = mix(vec3(.72, .70, .665), vec3(.77, .69, .57), uWarm); float pool = 1.02 + .16 * dot(gp, vec2(-.42, .5)); g = g * (amb * (1. - .75 * (am + am2) * uShadow) + sun * pool * pane(gp) * (1. - sh * uShadow)); g += shine * .040 * mirror(reflect(rd, normalize(vec3((grey - .1) * .10, (vnoise(gp * 7.) - .5) * .03, 1.))), .22) * (1. - .85 * dark); } col = g; }
   // the sheet
   float grain = 0.; if (a > 0. || wall > 0.) {
     vec2 e = vec2(.012, 0.); vec2 sl = vec2(rise(q + e.xy) - rise(q - e.xy), rise(q + e.yx) - rise(q - e.yx)) / (2. * e.x); vec2 s = q / uInch; vec3 body;
@@ -198,7 +204,7 @@ void main(){
     vec3 side = (uMount == 0 ? vec3(.66, .63, .57) : vec3(.60, .55, .45) * (.85 + .3 * vnoise(vec2(ql.x * 90., 2.)))) * (.62 + .30 * facing); if (uHide > 0.) { float up = smoothstep(.34, 0., uHide - hit.y); body *= 1. - .62 * up; }
     col = mix(col, side, wall * (1. - a)); col = mix(col, body, a); }
   float whole = max(a, wall); col *= uExpose;
-  if (alone) { vec3 c = enc(col); if (uBack == 3) { float k = dark * .66 * step(.001, uShadow); outColour = vec4(c * whole, whole + (1. - whole) * k); return; } vec3 bg = uBackColour; if (uBack == 1) bg = texture(uBackPic, vec2(gl_FragCoord.x / uRes.x, 1. - gl_FragCoord.y / uRes.y)).rgb; bg *= 1. - dark * .62; outColour = vec4(mix(bg, c, whole), 1.); return; }
+  if (alone) { whole *= uSeen; dark *= uSeen; vec3 c = enc(col); if (uBack == 3) { float k = dark * .66 * step(.001, uShadow); outColour = vec4(c * whole, whole + (1. - whole) * k); return; } vec3 bg = uBackColour; if (uBack == 1) bg = texture(uBackPic, vec2(gl_FragCoord.x / uRes.x, 1. - gl_FragCoord.y / uRes.y)).rgb; bg *= 1. - dark * .62; outColour = vec4(mix(bg, c, whole), 1.); return; }
   float v = dot(f * vec2(.9, .60), f * vec2(.9, .60)); col *= 1. - .30 * smoothstep(.15, 1.6, v);
   vec3 shown = enc(col); float seed = hash(vec2(uTick, 5.)) * 60.; vec2 g2 = gl_FragCoord.xy * 1920. / uRes.y / 1.5; shown += (vnoise(g2 + seed) + vnoise(g2 * .53 + seed * 1.7) - 1.) * .022 * uGrainCam * (1. - .5 * lum(shown));
   outColour = vec4(clamp(shown, 0., 1.), 1.);
@@ -259,7 +265,7 @@ class PrintMaker {
     if (pic) { const key = [w, h, backPic.id].join(); if (t.backKey !== key) { t.backKey = key; const c = canvasOf(w, h); cover(c.getContext('2d'), backPic.c, w, h); t.picture('uBackPic', c); } }
     return { uTopKind: top ? (TOPS[S.back] > 2 || this.topName === S.back ? TOPS[S.back] : TOPS[this.topName] ?? 3) : 3, uBack: top ? 0 : pic ? 1 : S.back === 'clear' ? 3 : 2, uBackColour: S.back[0] === '#' ? rgb(S.back) : [0, 0, 0] };
   }
-  paint(w, h, values) { const base = { uFlat: 0, uPos: [0, 0, 0], uTurn: [1, 0], uTilt: [0, 0], uCurl: [0, 0, 0, 0], uShadow: 1, uWarm: .35, uCorners: 0, uCloth: [.86, .82, .74], uDev: 1, uWet: 0, uTick: 0, uFilm: 0, uExpose: 1, uLeak: 0, uLeakAt: 0, uHide: 0, uGrainCam: 1, uWin: [-.44, .62], uWho: [0, .2, .3, 0], uLive: [0, 0, 0, 0], uDeep: [0, 0] }; this.table.draw({ ...base, uRes: [w, h], ...values }); }
+  paint(w, h, values) { const base = { uFlat: 0, uPos: [0, 0, 0], uTurn: [1, 0], uTilt: [0, 0], uCurl: [0, 0, 0, 0], uShadow: 1, uWarm: .35, uCorners: 0, uCloth: [.86, .82, .74], uSun: [-.4407, .5342, .7213], uShots: [1, 1, 1, 1, 1, 1], uShotAt: [0, 0, 0, 1], uSeen: 1, uPane: [0, 0, 0], uDev: 1, uWet: 0, uTick: 0, uFilm: 0, uExpose: 1, uLeak: 0, uLeakAt: 0, uHide: 0, uGrainCam: 1, uWin: [-.44, .62], uWho: [0, .2, .3, 0], uLive: [0, 0, 0, 0], uDeep: [0, 0] }; this.table.draw({ ...base, uRes: [w, h], ...values }); }
 }
 
 /* ---------- saving pictures ---------- */
