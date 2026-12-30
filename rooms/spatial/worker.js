@@ -29,6 +29,13 @@ function blur(a, w, h, r) { // box blur, both ways
   for (let y = 0; y < h; y++) { let s = 0, n = 0; for (let x = 0; x < Math.min(r, w); x++) { s += a[y * w + x]; n++; } for (let x = 0; x < w; x++) { if (x + r < w) { s += a[y * w + x + r]; n++; } if (x - r - 1 >= 0) { s -= a[y * w + x - r - 1]; n--; } t[y * w + x] = s / n; } }
   for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let y = 0; y < Math.min(r, h); y++) { s += t[y * w + x]; n++; } for (let y = 0; y < h; y++) { if (y + r < h) { s += t[(y + r) * w + x]; n++; } if (y - r - 1 >= 0) { s -= t[(y - r - 1) * w + x]; n--; } o[y * w + x] = s / n; } } return o;
 }
+// No step inside one layer may be steeper than this, or a cheek would fold over the hair beside it when the camera goes round
+function ease(d, w, h, most) {
+  const side = k => { const a = Float32Array.from(d, v => v * k), m = most, q = most * 1.4; // the highest surface under it (k = 1), or the lowest above it (k = -1)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; let v = a[i]; if (x) v = Math.min(v, a[i - 1] + m); if (y) { v = Math.min(v, a[i - w] + m); if (x) v = Math.min(v, a[i - w - 1] + q); if (x < w - 1) v = Math.min(v, a[i - w + 1] + q); } a[i] = v; }
+    for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { const i = y * w + x; let v = a[i]; if (x < w - 1) v = Math.min(v, a[i + 1] + m); if (y < h - 1) { v = Math.min(v, a[i + w] + m); if (x) v = Math.min(v, a[i + w - 1] + q); if (x < w - 1) v = Math.min(v, a[i + w + 1] + q); } a[i] = v; } return a; };
+  const a = side(1), b = side(-1); return a.map((v, i) => (v - b[i]) / 2);
+}
 function spread(a, w, h, r, most) { // the largest (or smallest) value nearby
   const pick = most ? Math.max : Math.min, t = new Float32Array(w * h), o = new Float32Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = a[y * w + x]; for (let i = Math.max(0, x - r); i <= Math.min(w - 1, x + r); i++) v = pick(v, a[y * w + i]); t[y * w + x] = v; }
@@ -86,6 +93,13 @@ function cuts(D, S, w, h) {
   list.sort((a, b) => b.score - a.score); const best = list[0]; if (!best || best.score < .22 || best.sharp < .22) return []; const second = list.find(c => Math.abs(c.t - best.t) > .16 && c.score - c.fit * .45 > .30 && c.sharp > .5 && Math.abs(c.f - best.f) > .04 && !(best.fit > .75 && c.fit > .6)); // never cut a person in two
   return [best, second].filter(Boolean).sort((a, b) => a.t - b.t);
 }
+// Somebody standing on the ground is as near as the ground at their feet, so no distance parts the two. Then the outline of the subject is the cut
+const ROUND = .13; // how deep a subject may be, of the whole scene
+function standing(D, S, w, h) {
+  const n = w * h; let s = 0, doubt = 0; for (let i = 0; i < n; i++) { s += S[i] > .5; doubt += S[i] > .15 && S[i] < .85; } if (s < n * .02 || s > n * .6 || doubt > s * .35) return null;
+  for (let t = .07; t < .94; t += .025) { let a = 0, b = 0; for (let i = 0; i < n; i++) if (D[i] >= t) { a++; b += S[i] > .5; } if (b / (a + s - b) > .62) return null; } // a distance does fit
+  return { t: percentile(D, .06, S), fit: 1 };
+}
 
 /* ---------- the whole job ---------- */
 async function build({ full, W, H, small, w, h, in518, in320, maps, where, forceOne, quick }) {
@@ -98,25 +112,29 @@ async function build({ full, W, H, small, w, h, in518, in320, maps, where, force
     catch (e) { if (!quick) console.warn(e); guess = String(e.message || e); models = {}; D = new Float32Array(w * h); S = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x / w - .5, v = y / h - .52; D[y * w + x] = Math.min(1, .15 + .45 * step(.35, 1, y / h) + .55 * Math.exp(-(u * u * 9 + v * v * 6))); } }
   }
   say('layers', 0); const n = w * h, grey = new Float32Array(n), rgb = new Float32Array(n * 3); for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) rgb[i * 3 + c] = small[i * 4 + c] / 255; grey[i] = rgb[i * 3] * .3 + rgb[i * 3 + 1] * .55 + rgb[i * 3 + 2] * .15; }
-  const at = guess || forceOne ? [] : cuts(D, S, w, h), px = Math.max(1, Math.round(Math.max(w, h) / 256)), masks = at.map(({ t }) => { const m = new Float32Array(n); for (let i = 0; i < n; i++) m[i] = step(t - .035, t + .035, D[i]); const g = guide(m, grey, w, h, px * 2, 6e-4), a = new Float32Array(n); for (let i = 0; i < n; i++) { const v = step(.12, .88, g[0][i] * grey[i] + g[1][i]); a[i] = v; } return { m, g, a }; });
+  const alone = !guess && !forceOne && standing(D, S, w, h), at = guess || forceOne ? [] : alone ? [alone] : cuts(D, S, w, h), px = Math.max(1, Math.round(Math.max(w, h) / 256)), masks = at.map(({ t }) => { const m = new Float32Array(n); for (let i = 0; i < n; i++) m[i] = alone ? step(.35, .65, S[i]) : step(t - .035, t + .035, D[i]); const g = guide(m, grey, w, h, px * 2, 6e-4), a = new Float32Array(n); for (let i = 0; i < n; i++) { const v = step(.12, .88, g[0][i] * grey[i] + g[1][i]); a[i] = v; } return { m, g, a }; });
   const layers = [], wide = resizeByte(full, W, H); let below = null; // the colours painted in behind the next layer
   for (let k = 0; k <= at.length; k++) {
     const mine = masks[k - 1], over = masks[k], known = new Float32Array(n).fill(1), solid = new Float32Array(n).fill(1);
     if (mine) { const e = spread(mine.a, w, h, px, false); for (let i = 0; i < n; i++) { known[i] = e[i] > .92 ? 1 : 0; solid[i] = mine.a[i] > .93 ? 1 : 0; } }
     let hid = null; if (over) { const m = new Float32Array(n); for (let i = 0; i < n; i++) m[i] = Math.max(over.a[i], over.m[i]); hid = spread(m, w, h, px * 3, true); for (let i = 0; i < n; i++) if (hid[i] > .04) { known[i] = 0; solid[i] = 0; } }
     let any = 0; for (let i = 0; i < n; i++) any += solid[i]; if (any < 20) { solid.fill(1); known.fill(1); }
-    const depth = pour(D, known, w, h, 1), smooth = pour(rgb, solid, w, h, 3); let src = null;
+    const depth = ease(pour(D, known, w, h, 1), w, h, 2.2 / Math.max(w, h)), smooth = pour(rgb, solid, w, h, 3); let src = null;
     if (hid) { say('hidden', k / Math.max(1, at.length)); const q = Math.min(1, 288 / Math.max(w, h)), qw = Math.round(w * q), qh = Math.round(h * q), hole = new Float32Array(n); for (let i = 0; i < n; i++) hole[i] = 1 - solid[i]; src = borrow(resize(smooth, w, h, qw, qh, 3), resize(hole, w, h, qw, qh), qw, qh, 77 + k); }
     // Near its outline, anything that has the colour of what is behind it is background seen between hairs or leaves, so it is let through
-    let rim = null; if (mine && below) { const r = Math.max(3, Math.round(Math.max(w, h) / 19)), a = blur(blur(mine.a, w, h, r), w, h, r >> 1); rim = { below, band: a.map(v => 1 - step(.72, .93, v)) }; }
+    let rim = null; if (mine && below) { const r = Math.max(3, Math.round(Math.max(w, h) / 19)), a = blur(blur(mine.a, w, h, r), w, h, r >> 1); const e = spread(mine.a, w, h, px * 2, false), sum = blur(e, w, h, r * 2), far = new Float32Array(n); // where the thing itself has much the same colour as what is behind it, that says nothing, so it stays whole
+      for (let c = 0; c < 3; c++) { const t = new Float32Array(n); for (let i = 0; i < n; i++) t[i] = rgb[i * 3 + c] * e[i]; const own = blur(t, w, h, r * 2); for (let i = 0; i < n; i++) if (sum[i] > .002) far[i] = Math.max(far[i], Math.abs(own[i] / sum[i] - below[i * 3 + c])); }
+      rim = { below, band: a.map((v, i) => (1 - step(.72, .93, v)) * step(.16, .30, far[i])) }; }
     layers.push({ colour: compose(full, wide, W, H, smooth, solid, src, mine, hid, w, h, rim), depth, cut: k ? at[k - 1].t : 0 }); below = smooth; say('layers', (k + 1) / (at.length + 1));
   }
   const front = masks[0]?.a, who = new Float32Array(n); let seen = 0; for (let i = 0; i < n; i++) { who[i] = front ? Math.min(front[i], .15 + S[i]) : S[i]; seen += who[i] > .5; } const sure = seen > n * .015, where_ = sure ? who : front || null;
   const mw = 96, mh = Math.max(8, Math.round(96 * h / w)), subject = resize(blur(where_ || new Float32Array(n), w, h, Math.max(1, w / 192 | 0)), w, h, mw, mh);
-  const middle = where_ ? percentile(D, .5, where_) : percentile(D, .62), back = front ? percentile(D, .5, front.map(v => 1 - v)) : percentile(D, .12), near = percentile(D, .97);
+  const middle = where_ ? percentile(D, .5, where_) : percentile(D, .62), back = front ? percentile(D, .5, front.map(v => 1 - v)) : percentile(D, .12); let near = percentile(D, .97);
   const view = new Uint8ClampedArray(n * 4); for (let i = 0; i < n; i++) { view[i * 4] = view[i * 4 + 1] = view[i * 4 + 2] = D[i] * 255; view[i * 4 + 3] = 255; }
-  const edge = where_ ? percentile(D, .06, where_) : middle;
+  let edge = where_ ? percentile(D, .06, where_) : middle;
   const fits = at.map(c => c.fit), top = Math.max(0, ...fits), keep = top > .5 ? fits.indexOf(top) + 1 : 1; // the layer that is the subject, for when the background is changed
+  // One person is one thing: with all of the measured depth between head and feet, a tilt would shrink the legs and swell the head. So the subject gets a gentle relief of its own
+  if (sure && layers[keep]) { const k = Math.min(1, ROUND / Math.max(.01, percentile(D, .95, who) - percentile(D, .05, who))), mild = v => middle + (v - middle) * k; layers[keep].depth = layers[keep].depth.map(mild); edge = mild(edge); if (keep === layers.length - 1) near = Math.max(middle, mild(near)); }
   return { keep, layers, w, h, W, H, subject, mw, mh, middle, back, near, edge, hasSubject: !!where_, cuts: at, guess, view, depth: D };
 }
 const resizeByte = (full, W, H) => ({ grey: i => (full[i * 4] * .3 + full[i * 4 + 1] * .55 + full[i * 4 + 2] * .15) / 255 });

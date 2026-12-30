@@ -9,7 +9,8 @@ const small = matchMedia('(max-width: 759px)').matches || (navigator.deviceMemor
 let view_ = 'Spatial', shelf = 'Sky', kind = -1, backPic = null, photoId = 0, state = 'none', why = '', touched = false, folds = {}, demo = false; // state of the depth: none, waiting, working, ready, guess, stopped, failed
 
 /* ---------- the photo and its depth ---------- */
-const SAMPLE_SET = [['asha', 'Portrait'], ['booth-2', 'Close-up'], ['dahlia', 'Flower'], ['peaks', 'Mountains']];
+const STAND = { street: { y: 20 } }, standFor = name => ({ ...START.frame, ...STAND[name] }); // a low crop would cut off the head
+const SAMPLE_SET = [['street', 'Full body'], ['dahlia', 'Flower'], ['peaks', 'Mountains']];
 function useMap(map) { // charms keep their place, behind or in front, when the real distances arrive
   const old = photo.map, was = old && charms.map(c => { const n = placeOf(c.d); return [n, c.d - places(old)[n]]; }); photo.map = map; if (was) { const p = places(map); charms.forEach((c, i) => { c.d = clamp(p[was[i][0]] + was[i][1], 0, 1.9); }); } photo.key = ++photoId; stage.photo({ ...map, id: photo.key, mood: photo.mood }); photo.tiny = null; Tiles.stale();
 }
@@ -33,9 +34,19 @@ async function open(files) {
   Depth.stop(); if (photo.sample && !touched) charms = []; picked = 0; demo = false; S.frame = { ...START.frame }; setPhoto(c); save(); Past.reset(); keepCharms(); if (Tools.tab !== 'Decorate') Tools.open('Photo'); view_ = 'Spatial'; views();
   if (navigator.connection?.saveData) { state = 'waiting'; Tools.render(); Clock.redraw(); } else think();
 }
-async function sampleTo(name) { const c = await samplePhoto(name, 'blooms', 3); Depth.stop(); const mine = touched; if (!mine) charms = []; picked = 0; S.frame = { ...START.frame }; setPhoto(c, name); demo = !mine; await think(); }
-// What a first visitor sees: a decorated photo, so the idea is clear at once. It leaves with the sample
-function demoCharms() { const F = frameOf(), P = places(), box = subjectBox(F), at = (name, x, y, pl, size, o = {}) => { const [u, v] = inFrame(x, y, F); return newCharm(name, u, v, P[pl], size * 2 / F.unit, { ...o, auto: true }); }, top = Math.min(.86, box.y + box.h); charms = [at('Planet', .66, .80, 'Behind', .21), at('Star', -.74, .74, 'Behind', .20, { rot: -14 }), at('Sparkle', -.40, .90, 'In front', .10), at('Puffy heart', .80, .30, 'Behind', .22, { rot: 14 }), at('Bubble', -.76, .12, 'In front', .16), at('Sparkle', .56, .52, 'In front', .07), at('Butterfly', .72, -.26, 'In front', .19, { rot: 12 }), at('Daisy', -.66, -.56, 'In front', .22, { rot: -10 }), at('Diamond', .30, -.78, 'In front', .15, { rot: -8 }), at('Chrome star', .86, -.82, 'Close up', .20), at('Smiley', -.30, -.88, 'Close up', .15, { rot: 16 })].filter(c => CHARMS[c.name]); if (top < 0) charms = charms.slice(0, 8); picked = 0; }
+async function sampleTo(name) { const c = await samplePhoto(name, 'blooms', 3); Depth.stop(); const mine = touched; if (!mine) charms = []; picked = 0; S.frame = standFor(name); setPhoto(c, name); demo = !mine; await think(); }
+// What a first visitor sees: a decorated photo, so the idea is clear at once. It leaves with the sample.
+// Many small charms, scattered over the whole picture by chance (the same chance every time) and never on the face
+const SCATTER = ['Diamond', 'Sparkle', 'Pearl', 'Star', 'Crystal point', 'Puffy heart', 'Sparkle', 'Bubble', 'Octahedron', 'Daisy', 'Diamond', 'Chrome star', 'Pearl', 'Butterfly', 'Sparkle', 'Smiley', 'Diamond', 'Bubble', 'Planet', 'Crystal point', 'Pearl', 'Sparkle', 'Star', 'Octahedron', 'Diamond', 'Puffy heart', 'Sparkle', 'Pearl', 'Daisy', 'Bubble'], TINY = { Sparkle: .8, Pearl: .6, Planet: 1.3, Butterfly: 1.25, Daisy: 1.1 };
+function demoCharms() {
+  const F = frameOf(), P = places(), box = subjectBox(F), r = dice(29), tall = F.fh / F.fw, long = box.h * tall > box.w * 2.4, seen = [];
+  const face = (x, y) => long ? Math.abs(x - box.x) < Math.max(.30, box.w * .6) && y > box.y + box.h * .5 && y < box.y + box.h * 1.4 : Math.abs(x - box.x) < box.w * .75 && y > box.y - box.h * .2 && y < box.y + box.h; // a whole person has a small head at the top, a portrait is mostly face
+  charms = SCATTER.filter(n => CHARMS[n]).map(name => {
+    let best = [0, -.9], top = -1; for (let i = 0; i < 14; i++) { const x = (r() * 2 - 1) * .94, y = (r() * 2 - 1) * .95; if (face(x, y)) continue; const gap = Math.min(1, ...seen.map(q => Math.hypot(q[0] - x, (q[1] - y) * tall))); if (gap > top) { top = gap; best = [x, y]; } } seen.push(best);
+    const [u, v] = inFrame(...best, F), free = subjectAt(u, v) < .2, k = r(), where = !free ? 'In front' : k < .4 ? 'Behind' : k < .65 ? 'Around' : k < .92 ? 'In front' : 'Close up';
+    return newCharm(name, u, v, P[where], (.05 + r() * .045) * (TINY[name] || 1) * (free ? 1 : .8) * 2 / F.unit, { rot: Math.round((r() - .5) * 60), auto: true });
+  }); picked = 0;
+}
 
 /* ---------- small helpers for the panels ---------- */
 const touch = () => { save(); Clock.redraw(); }, pct = (label, key, lo = 0, hi = 100, after = touch) => slider(label, () => S[key], v => { S[key] = v; after(); }, lo, hi), degrees = v => Math.round(v) + '°', percent = v => Math.round(v) + '%';
@@ -146,8 +157,8 @@ function corner() { // over the picture: which version to see, and the whole scr
 /* ---------- start ---------- */
 const room = { length: () => S.length, loops: () => S.loop, rest: () => S.length * .2, frame: t => { fitStage(S.shape, stage, small ? 900 : 1100); draw(t); } };
 (async () => { try {
-  stage = new SpatialStage($('view'), { samples: 4 }); stage.onrestore = () => { stage.photo({ ...photo.map, id: photo.key, mood: photo.mood }); coverBack.shape = ''; Clock.redraw(); }; if (S.bg === 'picture') S.bg = 'photo'; const c = await samplePhoto('asha', 'blooms', 3); setPhoto(c, 'asha');
-  try { const old = JSON.parse(localStorage.getItem('jellyroll-spatial-charms-1')); if (old?.sample === 'asha' && Array.isArray(old.charms) && old.charms.length && old.charms.every(isCharm)) { charms = old.charms.slice(0, MOST).map(q => ({ ...q, id: serial++ })); touched = true; } } catch {}
+  stage = new SpatialStage($('view'), { samples: 4 }); stage.onrestore = () => { stage.photo({ ...photo.map, id: photo.key, mood: photo.mood }); coverBack.shape = ''; Clock.redraw(); }; if (S.bg === 'picture') S.bg = 'photo'; const c = await samplePhoto('street', 'city', 3); if (JSON.stringify(S.frame) === JSON.stringify(START.frame)) S.frame = standFor('street'); setPhoto(c, 'street');
+  try { const old = JSON.parse(localStorage.getItem('jellyroll-spatial-charms-1')); if (old?.sample === 'street' && Array.isArray(old.charms) && old.charms.length && old.charms.every(isCharm)) { charms = old.charms.slice(0, MOST).map(q => ({ ...q, id: serial++ })); touched = true; } } catch {}
   demo = !charms.length; if (demo) demoCharms(); Past.reset(); const addFirst = button('Add your photo', () => $('photos').click(), undefined, 'main'); addFirst.id = 'uploadFirst'; $('export').before(addFirst); Box.make(); Think.make(); handling(); corner(); let was = '';
   Tools.after = () => { document.body.classList.toggle('fresh', !!photo.sample); if (was !== Tools.tab) { was = Tools.tab; $('view').style.cursor = ''; if (was === 'Decorate' || was === 'Photo') Clock.play(false); else { if (view_ !== 'Spatial') { view_ = 'Spatial'; views(); } if (!Clock.playing && !calm.matches && Clock.room) Clock.play(true); } $('hint').hidden = was === 'Decorate' || was === 'Photo'; } Tiles.wake(); Clock.redraw(); };
   Tools.start(PARTS, ICONS); Tools.open('Animate'); videoDialog(); $('export').onclick = make; const sheet = Tools.sheet; Tools.sheet = on => { sheet.call(Tools, on); Tiles.wake(); };
