@@ -73,7 +73,7 @@ A small WebGL 2 engine written for this page, with no library. Every photo is a 
 
 One photo becomes a scene with real depth, and 3D decorations stand in it. The main editor never loads any of it.
 
-- **Depth** is worked out on the device by two small models in `brain/`, in a worker (`worker.js`). They are fetched when someone adds a photo (about 46 MB, then kept in the browser's cache) and nothing is uploaded. The photo is cut where something near stands in front of something far, up to two cuts, and the hidden background is painted in from its surroundings. If the models can't run, a simple guess takes over and the page says so.
+- **Depth** is worked out on the device by two small models in `brain/`, in a worker (`worker.js`). They are fetched when someone adds a photo (about 27 MB packed, 46 MB unpacked, then kept in the browser's cache) and nothing is uploaded. The photo is cut where something near stands in front of something far, up to two cuts, and the hidden background is painted in from its surroundings. If the models can't run, a simple guess takes over and the page says so.
 - **The scene** pushes every point of the photo along its own line of sight, so from the front it looks exactly like the photo. Charms are placed the same way, with a real distance `d`, so one put behind the subject is hidden by it and moves less.
 - **A charm** is an entry in `CHARMS`: a solid described by distance (or a ready mesh), a colour and a material. To add one, add an entry. The library, thumbnails and exports follow by themselves.
 - **A camera move** is an entry in `JOURNEYS`: `at(u, k)` says where the camera is at one point of the journey. `round` moves come back by themselves. The others close their loop with a soft dissolve.

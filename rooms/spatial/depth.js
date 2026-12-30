@@ -11,7 +11,7 @@ const Depth = {
     if (this.busy) this.stop(); const id = ++this.id, W = c.width, H = c.height, s = Math.min(1, 640 / Math.max(W, H)), w = Math.max(8, Math.round(W * s)), h = Math.max(8, Math.round(H * s)); this.busy = true;
     const px = (a, b) => { const k = canvasOf(a, b), g = k.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, a, b); const d = g.getImageData(0, 0, a, b).data; k.width = k.height = 1; return d; }, job = { full: px(W, H), W, H, small: px(w, h), w, h, maps, quick, where: this.where() }; if (!maps && !quick) { job.in518 = px(518, 518); job.in320 = px(320, 320); }
     return new Promise((yes, no) => {
-      try { this.worker ||= new Worker(window.SPATIAL_FILES?.worker || HERE_ + 'worker.js?v=1'); } catch (e) { this.busy = false; return no(e); } const k = this.worker, halt = setInterval(() => { if (id !== this.id) { clearInterval(halt); yes(null); } }, 200), end = () => { clearInterval(halt); this.busy = false; };
+      try { this.worker ||= new Worker(window.SPATIAL_FILES?.worker || HERE_ + 'worker.js?v=2'); } catch (e) { this.busy = false; return no(e); } const k = this.worker, halt = setInterval(() => { if (id !== this.id) { clearInterval(halt); yes(null); } }, 200), end = () => { clearInterval(halt); this.busy = false; };
       k.onerror = e => { if (id !== this.id) return; end(); this.stop(); no(new Error(e.message || 'worker')); };
       k.onmessage = ({ data: m }) => { if (id !== this.id) return; if (m.step) return tell(m.step, m.part); if (m.id !== id) return; end(); m.error ? no(new Error(m.error)) : yes(m.done); };
       k.postMessage({ id, job }, [job.full.buffer]);
