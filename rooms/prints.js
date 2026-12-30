@@ -270,7 +270,19 @@ class PrintMaker {
 
 /* ---------- saving pictures ---------- */
 async function savePicture(canvas, type, name, said) {
-  const blob = await new Promise(r => canvas.toBlob(r, type, .95)); if (!blob) throw new Error('memory'); saveBlob(blob, `${name}.${type === 'image/png' ? 'png' : 'jpg'}`); toast(said);
+  const blob = await new Promise(r => canvas.toBlob(r, type, .95)); if (!blob) throw new Error('memory'); showPicture(blob, `${name}.${type === 'image/png' ? 'png' : 'jpg'}`, said);
+}
+// The download starts by itself. Some phones and apps ignore that, so the picture is also shown with its own save link, and it can be held or right-clicked
+const picture = { url: '', file: null };
+function showPicture(blob, name, said) {
+  if (!$('pic')) {
+    const t = document.createElement('template'); t.innerHTML = `<dialog id="pic" aria-labelledby="picTitle"><h2 id="picTitle">Your picture is ready</h2><img id="picView" alt="The picture that was saved"><p id="picInfo"></p><a id="picSave" class="main button">Save picture</a><button id="picShare" hidden>Share</button><button id="picClose" class="text">Back to editing</button></dialog>`; document.body.append(t.content);
+    $('picClose').onclick = () => $('pic').close(); $('picShare').onclick = () => navigator.share({ files: [picture.file] }).catch(e => { if (e.name !== 'AbortError') toast('Sharing didn’t work. Save the picture instead.'); });
+  }
+  if (picture.url) URL.revokeObjectURL(picture.url); picture.url = URL.createObjectURL(blob); picture.file = new File([blob], name, { type: blob.type });
+  $('picView').src = picture.url; $('picSave').href = picture.url; $('picSave').download = name; $('picShare').hidden = !navigator.canShare?.({ files: [picture.file] });
+  $('picInfo').textContent = `${said}. ${matchMedia('(pointer: coarse)').matches ? 'If it isn’t in your downloads, tap Save picture, or press and hold the picture.' : 'It should be in your downloads. If it isn’t, press Save picture, or right-click the picture and save it.'}`;
+  if (!$('pic').open) $('pic').showModal(); $('picSave').click();
 }
 const copyOf = c => { const d = canvasOf(c.width, c.height); d.getContext('2d').drawImage(c, 0, 0); return d; };
 
@@ -305,34 +317,38 @@ const Cam = {
     const t = document.createElement('template'); t.innerHTML = `<dialog id="cam" aria-label="Camera"><div class="cam-top"><p id="camCount" role="status"></p><button id="camFlip" hidden>Switch camera</button><button id="camClose">Close</button></div>
 <div class="cam-view"><div class="cam-frame"><video playsinline muted></video><b id="camNumber" aria-hidden="true"></b><i id="camFlash"></i><canvas id="camShot" hidden></canvas><p id="camSay"></p></div></div>
 <div class="cam-shots" id="camShots"></div><div class="cam-bar"><div id="camWait" class="cam-wait" role="group" aria-label="Countdown"></div><button id="camGo" class="main"></button><button id="camUse" hidden></button></div></dialog>`; document.body.append(t.content);
-    $('camClose').onclick = () => $('cam').close(); $('cam').addEventListener('close', () => this.stop()); $('camFlip').onclick = () => this.flip(); addEventListener('pagehide', () => this.stop()); document.addEventListener('visibilitychange', () => { if (document.hidden && $('cam').open) $('cam').close(); });
-    $('camGo').onclick = () => this.go(); $('camUse').onclick = () => { const s = this.shots.filter(Boolean); this.shots = []; $('cam').close(); this.done(s); };
+    $('camClose').onclick = () => $('cam').close(); $('cam').addEventListener('close', () => this.stop()); $('camFlip').onclick = () => this.flip(); addEventListener('pagehide', () => this.stop()); document.addEventListener('visibilitychange', () => { if (!$('cam').open) return; if (document.hidden) this.rest(); else this.start(); });
+    $('camGo').onclick = () => { if (!this.busy && !this.redo && this.shots.filter(Boolean).length === this.want) this.again(Array.from({ length: this.want }, (_, i) => i)); else this.go(); };
+    $('camUse').onclick = () => { if (this.redo) { this.look(this.shots[this.redo[0]]); this.redo = null; return this.render(); } const s = this.shots.filter(Boolean); this.shots = []; $('cam').close(); this.done(s); };
   },
   async open({ shots, ratio, wait, setWait, done, use }) {
-    if (!this.can()) return toast('This browser can’t use the camera here. Upload a photo instead.'); if (!$('cam')) this.build(); Object.assign(this, { want: shots, ratio, wait, setWait, done, use, shots: [], only: -1, busy: false, face: this.face || 'user' }); $('cam').querySelector('.cam-frame').style.setProperty('--ar', ratio); Clock.play(false); $('cam').showModal(); this.render(); await this.start();
+    if (!this.can()) return toast('This browser can’t use the camera here. Upload a photo instead.'); if (!$('cam')) this.build(); Object.assign(this, { want: shots, ratio, wait, setWait, done, use, shots: [], redo: null, busy: false, face: this.face || 'user' }); $('cam').querySelector('.cam-frame').style.setProperty('--ar', ratio); Clock.play(false); $('camShot').hidden = true; $('cam').showModal(); this.render(); await this.start();
   },
   async start() {
     const run = ++this.run; this.cut(); $('camSay').textContent = 'Waiting for the camera. Your browser may ask for permission.'; $('camGo').disabled = true;
     try { const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: this.face }, width: { ideal: 1920 }, height: { ideal: 1440 } } }); if (run !== this.run || !$('cam').open) return st.getTracks().forEach(t => t.stop());
-      this.stream = st; const v = $('cam').querySelector('video'); v.srcObject = st; await v.play(); st.getVideoTracks()[0].onended = () => { if (this.stream === st) this.fail('The camera was disconnected. Close this and try again, or upload photos.'); }; $('camSay').textContent = ''; $('camGo').disabled = false; const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); this.cams = all.map(d => d.deviceId); $('camFlip').hidden = all.length < 2;
+      this.stream = st; const v = $('cam').querySelector('video'); v.srcObject = st; await v.play(); st.getVideoTracks()[0].onended = () => { if (this.stream === st) this.fail('The camera was disconnected. Close this and try again, or upload photos.'); }; $('camSay').textContent = ''; this.render(); const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); this.cams = all.map(d => d.deviceId); $('camFlip').hidden = all.length < 2;
     } catch (e) { if (run === this.run) this.fail(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'The camera is blocked. Allow it for this page in your browser’s address bar, then open this again. You can also upload photos.' : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'No camera was found on this device. Upload photos instead.' : e.name === 'NotReadableError' ? 'Another app is using the camera. Close it and try again, or upload photos.' : 'The camera didn’t start. Try again, or upload photos.'); }
   },
   fail(text) { this.cut(); $('camSay').textContent = text; $('camGo').disabled = true; },
   cut() { if (this.stream) { for (const t of this.stream.getTracks()) { t.onended = null; t.stop(); } this.stream = null; } if ($('cam')) $('cam').querySelector('video').srcObject = null; },
-  stop() { this.run++; this.busy = false; this.cut(); $('camNumber').textContent = ''; $('camFlash').className = ''; for (const s of this.shots || []) if (s) s.width = 1; this.shots = []; Clock.redraw(); },
+  stop() { this.run++; this.busy = false; this.cut(); $('camNumber').textContent = ''; $('camFlash').className = ''; for (const s of this.shots || []) if (s) s.width = 1; this.shots = []; this.redo = null; Clock.redraw(); },
+  rest() { this.run++; this.busy = false; this.now = -1; this.cut(); $('camNumber').textContent = ''; $('camFlash').className = ''; if (this.redo || this.shots.filter(Boolean).length < this.want) $('camShot').hidden = true; this.render(); }, // the page went out of sight. Photos already taken are kept
+  again(list) { this.redo = list; $('camShot').hidden = true; this.render(); }, // back to the live view. The old photos stay until new ones are taken
+  look(s) { const c = $('camShot'); c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); c.hidden = false; },
   flip() { if (this.busy) return; this.face = this.face === 'user' ? 'environment' : 'user'; this.start(); },
   pause: ms => new Promise(r => setTimeout(r, ms)),
   async go() { // one press runs the whole sitting
-    if (this.busy || !this.stream) return; this.busy = true; const run = this.run, list = this.only >= 0 ? [this.only] : Array.from({ length: this.want }, (_, i) => i).filter(i => !this.shots[i]); if (!list.length) { for (const s of this.shots) s.width = 1; this.shots = []; list.push(...Array.from({ length: this.want }, (_, i) => i)); } this.only = -1; $('camShot').hidden = true;
+    if (this.busy || !this.stream) return; this.busy = true; const run = this.run, list = this.redo || Array.from({ length: this.want }, (_, i) => i).filter(i => !this.shots[i]); $('camShot').hidden = true;
     for (const i of list) { this.now = i; this.render(); for (let n = this.wait; n > 0; n--) { $('camNumber').textContent = n; $('camNumber').className = ''; void $('camNumber').offsetWidth; $('camNumber').className = 'tick'; await this.pause(1000); if (run !== this.run) return; } $('camNumber').textContent = ''; if (!this.wait && list.length > 1) await this.pause(700); if (run !== this.run) return;
-      $('camFlash').className = calm.matches ? 'soft' : 'fire'; await this.pause(90); if (run !== this.run) return; this.shots[i] = this.grab(); const c = $('camShot'); c.width = this.shots[i].width; c.height = this.shots[i].height; c.getContext('2d').drawImage(this.shots[i], 0, 0); c.hidden = false; this.render(); await this.pause(1100); if (run !== this.run) return; $('camFlash').className = ''; if (i !== list[list.length - 1]) c.hidden = true; }
-    this.busy = false; this.now = -1; this.render();
+      $('camFlash').className = calm.matches ? 'soft' : 'fire'; await this.pause(90); if (run !== this.run) return; const old = this.shots[i]; this.shots[i] = this.grab(); if (old) old.width = 1; this.look(this.shots[i]); this.render(); await this.pause(1100); if (run !== this.run) return; $('camFlash').className = ''; if (i !== list[list.length - 1]) $('camShot').hidden = true; }
+    this.busy = false; this.redo = null; this.now = -1; this.render();
   },
   grab() { const v = $('cam').querySelector('video'), W = v.videoWidth, H = v.videoHeight, a = this.ratio, w = Math.min(W, H * a), h = w / a, c = canvasOf(Math.round(w), Math.round(h)); c.getContext('2d').drawImage(v, (W - w) / 2, (H - h) / 2, w, h, 0, 0, c.width, c.height); return c; }, // never mirrored, and neither is the live view, so the photo is what was on screen
   render() {
-    const got = this.shots.filter(Boolean).length, full = got === this.want, many = this.want > 1; $('camCount').textContent = this.busy ? (many ? `Photo ${this.now + 1}/${this.want}` : 'Look at the camera') : full ? (many ? 'Tap a photo to take it again' : 'Keep it, or take it again') : many ? `${this.want} photos in a row` : 'One photo';
-    $('camShots').replaceChildren(...(many ? Array.from({ length: this.want }, (_, i) => { const s = this.shots[i], b = el('button', { disabled: this.busy || !s, onclick: () => { this.only = i; $('camShot').hidden = true; this.go(); } }, s ? mini(s, 96) : el('span', { textContent: i + 1 })); b.setAttribute('aria-label', s ? `Take photo ${i + 1} again` : `Photo ${i + 1}, not taken yet`); if (this.busy && i === this.now) b.setAttribute('aria-current', 'true'); return b; }) : []));
+    const got = this.shots.filter(Boolean).length, redo = this.redo, full = got === this.want && !redo, many = this.want > 1, one = many && redo?.length === 1; $('camCount').textContent = this.busy ? (many ? `Photo ${this.now + 1}/${this.want}` : 'Look at the camera') : full ? (many ? 'Tap a photo to take it again' : 'Keep it, or take it again') : one ? `Photo ${redo[0] + 1} again` : many ? `${this.want} photos in a row` : 'One photo';
+    $('camShots').replaceChildren(...(many ? Array.from({ length: this.want }, (_, i) => { const s = this.shots[i], b = el('button', { disabled: this.busy || !s, onclick: () => this.again([i]) }, s ? mini(s, 96) : el('span', { textContent: i + 1 })); b.setAttribute('aria-label', s ? `Take photo ${i + 1} again` : `Photo ${i + 1}, not taken yet`); if (this.busy ? i === this.now : one && i === redo[0]) b.setAttribute('aria-current', 'true'); return b; }) : []));
     $('camWait').replaceChildren(...[[0, 'No timer'], [3, '3s'], [5, '5s'], [10, '10s']].map(([n, t]) => { const b = button(t, () => { this.wait = n; this.setWait(n); this.render(); }, n === this.wait); b.disabled = this.busy; return b; }));
-    $('camGo').textContent = this.busy ? 'Taking photos' : full ? (many ? 'Take them all again' : 'Retake') : many ? 'Start' : 'Take photo'; $('camGo').disabled = this.busy || !this.stream; $('camGo').classList.toggle('main', !full); $('camUse').hidden = !got || this.busy; $('camUse').className = 'main'; $('camUse').textContent = !many ? this.use : full ? this.use : `Use ${got} ${got === 1 ? 'photo' : 'photos'}`; $('camFlip').disabled = this.busy;
+    $('camGo').textContent = this.busy ? (many ? 'Taking photos' : 'Taking photo') : full ? (many ? 'Take them all again' : 'Retake') : one ? `Take photo ${redo[0] + 1}` : many ? 'Start' : 'Take photo'; $('camGo').disabled = this.busy || !this.stream; $('camGo').classList.toggle('main', !full); $('camUse').hidden = !got || this.busy; $('camUse').className = redo ? '' : 'main'; $('camUse').textContent = redo ? (redo.length > 1 ? 'Keep the old photos' : 'Keep the old photo') : !many ? this.use : full ? this.use : `Use ${got} ${got === 1 ? 'photo' : 'photos'}`; $('camFlip').disabled = this.busy;
   },
 };
