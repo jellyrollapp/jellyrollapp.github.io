@@ -16,7 +16,7 @@ function toast(text) { $('toast').textContent = text; $('toast').classList.add('
 /* ---------- the page around each mode ---------- */
 // The same parts, ids and styles as the main editor, so both pages look and behave like it
 function shell({ here, strip, about, drop }) {
-  const rooms = [['Darkroom', 'darkroom'], ['Film Roll', 'film-roll'], ['Photo Booth', 'photo-booth'], ['Vintage Portraits', 'vintage-portraits']].map(([n, at]) => n === here ? `<a href="./" aria-current="page">${n}</a>` : `<a href="../${at}/">${n}</a>`).join('');
+  const rooms = [['Darkroom', 'darkroom'], ['Film Roll', 'film-roll'], ['Photo Booth', 'photo-booth'], ['Vintage Portraits', 'vintage-portraits'], ['Depth Motion', 'depth-motion']].map(([n, at]) => n === here ? `<a href="./" aria-current="page">${n}</a>` : `<a href="../${at}/">${n}</a>`).join('');
   const t = document.createElement('template');
   t.innerHTML = `<div id="app">
 <header><a id="brand" href="../" aria-label="Jellyroll, back to the front page" translate="no"><img class="full-name" src="../brand/wordmark.svg" alt=""><img class="short-name" src="../brand/mark.svg" alt=""></a>
@@ -209,7 +209,7 @@ const Clock = {
   tick(now) {
     this.id = 0; if (Video.busy) return;
     const len = this.room.length(), gap = now - this.last;
-    if (this.playing) { this.slow = clamp(this.slow + (gap > 45 && gap < 1000 ? 1 : -1), 0, 10); if (this.slow === 10 && this.sharp > .45) { this.sharp *= .8; this.slow = 0; } this.t += clamp((now - this.last) / 1000, 0, .1); if (this.t >= len) { if (this.room.loops()) this.t %= len; else { this.t = len; this.play(false); } } this.dirty = true; }
+    if (this.playing) { this.slow = clamp(this.slow + (gap > 45 && gap < 1000 ? 1 : -1), 0, 10); if (this.slow === 10 && this.sharp > .45) { this.sharp *= .8; this.slow = 0; } this.t += clamp((now - this.last) / 1000, 0, .1) * (this.rate || 1); if (this.t >= len) { if (this.room.loops()) this.t %= len; else { this.t = len; this.play(false); } } this.dirty = true; }
     this.last = now; this.t = Math.min(this.t, len);
     if (this.dirty) { this.dirty = false; this.room.frame(this.t); $('scrub').value = this.t / len * 1000; $('scrub').style.setProperty('--from', '0%'); $('scrub').style.setProperty('--to', this.t / len * 100 + '%'); $('scrub').setAttribute('aria-valuetext', `${this.t.toFixed(1)} of ${len.toFixed(1)} seconds`); $('time').textContent = `${this.t.toFixed(1)} / ${len.toFixed(1)}s`; }
     if (this.playing && !document.hidden) this.id = requestAnimationFrame(n => this.tick(n));
@@ -229,13 +229,13 @@ class WebM {
     const float = x => { const v = new DataView(new ArrayBuffer(8)); v.setFloat64(0, x); return new Uint8Array(v.buffer); };
     const head = e(0x1A45DFA3, e(0x4286, num(1)), e(0x42F7, num(1)), e(0x42F2, num(4)), e(0x42F3, num(8)), e(0x4282, str('webm')), e(0x4287, num(4)), e(0x4285, num(2)));
     const info = e(0x1549A966, e(0x2AD7B1, num(1e6)), e(0x4489, float(length * 1000)), e(0x4D80, str('Jellyroll')), e(0x5741, str('Jellyroll')));
-    const tracks = e(0x1654AE6B, e(0xAE, e(0xD7, num(1)), e(0x73C5, num(1)), e(0x83, num(1)), e(0x9C, num(0)), e(0x86, str(this.codec)), e(0x23E383, num(Math.round(1e9 / this.fps))), e(0x55EE, num(1)), e(0xE0, e(0xB0, num(this.w)), e(0xBA, num(this.h)), e(0x53C0, num(1)))));
+    const tracks = e(0x1654AE6B, e(0xAE, e(0xD7, num(1)), e(0x73C5, num(1)), e(0x83, num(1)), e(0x9C, num(0)), e(0x86, str(this.codec)), e(0x23E383, num(Math.round(1e9 / this.fps))), ...(this.alpha.length ? [e(0x55EE, num(1))] : []), e(0xE0, e(0xB0, num(this.w)), e(0xBA, num(this.h)), ...(this.alpha.length ? [e(0x53C0, num(1))] : []))));
     const clusters = [], cues = []; let at = size(info) + size(tracks), group = null, start = 0;
     const close = () => { if (group) { const c = e(0x1F43B675, e(0xE7, num(start)), ...group); cues.push(e(0xBB, e(0xB3, num(start)), e(0xB7, e(0xF7, num(1)), e(0xF1, num(at))))); at += size(c); clusters.push(c); } };
     this.colour.forEach((f, i) => {
       if (f.key || !group) { close(); group = []; start = f.t; }
       const r = f.t - start, prev = i ? this.colour[i - 1].t - f.t : 0, a = this.alpha[i];
-      group.push(e(0xA0, e(0xA1, Uint8Array.of(0x81, r >> 8 & 255, r & 255, 0), f.d), e(0x75A1, e(0xA6, e(0xEE, num(1)), e(0xA5, a.d))), !f.key && e(0xFB, Uint8Array.of(prev >> 8 & 255, prev & 255)) || new Uint8Array(0)));
+      group.push(e(0xA0, e(0xA1, Uint8Array.of(0x81, r >> 8 & 255, r & 255, 0), f.d), a ? e(0x75A1, e(0xA6, e(0xEE, num(1)), e(0xA5, a.d))) : new Uint8Array(0), !f.key && e(0xFB, Uint8Array.of(prev >> 8 & 255, prev & 255)) || new Uint8Array(0)));
     });
     close();
     const body = [info, tracks, clusters, e(0x1C53BB6B, ...cues)];
@@ -262,20 +262,20 @@ const Video = {
     }
     return null;
   },
-  // o: { w, h, fps, length, alpha, plate, draw(t), name }
+  // o: { w, h, fps, length, alpha, plate, draw(t), name }. webm: true makes a WebM without transparency
   async make(o) {
     if (this.busy) return; this.busy = true; this.cancelled = false; Clock.play(false);
-    const { w, h, fps, length, plate } = o, total = Math.max(1, Math.round(length * fps)), bar = $('working').querySelector('progress'), proof = $('proof');
+    const { w, h, fps, length, plate } = o, web = o.alpha || o.webm, total = Math.max(1, Math.round(length * fps)), bar = $('working').querySelector('progress'), proof = $('proof');
     let error = null, encoders = [];
     try {
-      const fit = o.alpha ? await this.vpx(w, h, fps) : await this.h264(w, h, fps);
+      const fit = web ? await this.vpx(w, h, fps) : await this.h264(w, h, fps);
       if (!fit) { toast(!window.VideoEncoder ? 'This browser can’t make videos. Use a current Chrome or Edge, or Safari 16.4 or later.' : o.alpha ? 'This browser can’t make see-through video. Use Chrome or Edge on a computer, or choose the green screen instead.' : `This device can’t make a ${w} × ${h} video at ${fps} fps. Choose a smaller size or fewer frames.`); return; }
       if (Math.max(w, h) > plate.gl.getParameter(plate.gl.MAX_RENDERBUFFER_SIZE)) { toast('This device can’t draw a picture that large. Choose 1080p.'); return; }
       $('outTitle').textContent = 'Developing your video'; $('working').hidden = false; $('ready').hidden = true; $('stageNote').textContent = 'Drawing every frame.'; bar.value = 0; $('out').showModal();
       const k = 270 / Math.max(w, h) * 1.6; proof.width = Math.round(w * k); proof.height = Math.round(h * k);
-      const file = o.alpha ? new WebM(w, h, fit.name, fps) : new Mp4(w, h), fail = e => { error = e; };
+      const file = web ? new WebM(w, h, fit.name, fps) : new Mp4(w, h), fail = e => { error = e; };
       const encoder = (cfg, output) => { const e = new VideoEncoder({ output, error: fail }); encoders.push(e); e.configure(cfg); return e; };
-      const colour = o.alpha ? encoder(fit.cfg, c => file.add(file.colour, c)) : encoder(fit, (c, m) => { file.add(file.video, c); const d = m?.decoderConfig?.description; if (d) file.avcC = new Uint8Array(ArrayBuffer.isView(d) ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d); });
+      const colour = web ? encoder(fit.cfg, c => file.add(file.colour, c)) : encoder(fit, (c, m) => { file.add(file.video, c); const d = m?.decoderConfig?.description; if (d) file.avcC = new Uint8Array(ArrayBuffer.isView(d) ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d); });
       const alpha = o.alpha && encoder({ ...fit.cfg, bitrate: Math.round(fit.cfg.bitrate / 2) }, c => file.add(file.alpha, c));
       const px = o.alpha && new Uint8Array(w * h * 4), flat = o.alpha && new Uint8Array(w * h * 4), grey = o.alpha && new Uint8Array(w * h + 2 * Math.ceil(w / 2) * Math.ceil(h / 2)).fill(128);
       const began = performance.now(); plate.size(w, h);
@@ -298,7 +298,7 @@ const Video = {
       if (!this.cancelled) {
         for (const e of encoders) await e.flush(); if (error) throw error;
         if (o.alpha && file.alpha.length !== file.colour.length) throw new Error('alpha frames are missing');
-        this.show(file.blob(total / fps), `${o.name}.${o.alpha ? 'webm' : 'mp4'}`, `${(total / fps).toFixed(1)} seconds, ${w} × ${h}, ${fps} fps`, o.alpha ? 'The background is see-through. Chrome, Edge, Firefox and most editing apps on a computer can use it. Instagram and iPhones can’t.' : '');
+        this.show(file.blob(total / fps), `${o.name}.${web ? 'webm' : 'mp4'}`, `${(total / fps).toFixed(1)} seconds, ${w} × ${h}, ${fps} fps`, o.alpha ? 'The background is see-through. Chrome, Edge, Firefox and most editing apps on a computer can use it. Instagram and iPhones can’t.' : '');
       } else { $('out').close(); toast('Video cancelled'); }
     } catch (e) { console.error(e); if ($('out').open) $('out').close(); toast(/memory/i.test(e.message) ? 'Your device ran out of memory. Try 1080p or fewer photos.' : 'The video didn’t finish. Try 1080p at 30 fps.'); }
     finally { for (const e of encoders) if (e.state !== 'closed') e.close(); this.busy = false; Clock.redraw(); }
