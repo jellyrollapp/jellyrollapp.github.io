@@ -59,14 +59,15 @@ function draw(t) {
 
 /* ---------- photo ---------- */
 async function use(files) { if (!files.length) return; toast('Opening your photo'); const [c] = await readPhotos(files.slice(0, 1), Math.min(4096, maker.limit)); if (!c) return; $('toast').classList.remove('on'); place(c, false); if (files.length > 1) toast('Portraits take one photo at a time, so only the first was used.'); }
-function place(c, isSample) { if (photo) photo.width = photo.height = 1; photo = c; photo.levels = levelsOf(c); sample = isSample; stamp++; Object.assign(crop, { zoom: 1, x: 50, y: 30 }); find(); Tools.render(); again(); }
+let taken = false; // the photo came from the camera, so it can be taken again
+function place(c, isSample, byCamera = false) { taken = byCamera; if (photo) photo.width = photo.height = 1; photo = c; photo.levels = levelsOf(c); sample = isSample; stamp++; Object.assign(crop, { zoom: 1, x: 50, y: 30 }); find(); Tools.render(); again(); }
 async function find() { // where the sitter is, for the two movements that need it
   const s = print_(), f = s.frames[0], c = framed(photo, crop, 240, Math.round(240 * f.h / f.w)), set = (x, y, r) => Object.assign(who, { x, y, r }); const [x, y] = faceOf(c); set(x, y, .36);
   if (window.FaceDetector) try { const [d] = await new FaceDetector({ maxDetectedFaces: 1 }).detect(c); if (d) { const b = d.boundingBox; set((b.x + b.width / 2) / c.width * 2 - 1, 1 - (b.y + b.height / 2) / c.height * 2, clamp(b.width / c.width * 1.05, .12, .8)); } } catch {}
   Clock.redraw();
 }
-const again = () => { Clock.t = 0; Clock.play(moving() && !calm.matches); }, loadSample = async () => place(await samplePhoto('asha', 'blooms', 3), true);
-const camera = () => { const f = print_().frames[0]; Cam.open({ shots: 1, ratio: f.w / f.h, wait: S.wait, setWait: n => { S.wait = n; save(); }, use: 'Make the portrait', done: ([c]) => { if (c) place(c, false); } }); };
+const again = () => { Clock.t = 0; Clock.play(moving() && !calm.matches); }, loadSample = async () => { place(await samplePhoto('asha', 'blooms', 3), true); toast('Your photo was removed. This is the sample again.'); };
+const camera = () => { const f = print_().frames[0]; Cam.open({ shots: 1, ratio: f.w / f.h, wait: S.wait, setWait: n => { S.wait = n; save(); }, use: 'Make the portrait', done: ([c]) => { if (c) place(c, false, true); } }); };
 
 /* ---------- pictures for the choices ---------- */
 const stills = {};
@@ -82,7 +83,7 @@ const words = (label, key, props) => field(label, S[key], v => { S[key] = v; tou
 function pickMotion(m) { S.motion = m; touch(); Tools.render(); again(); }
 function setAge(v) { S.age = v; for (const k of AGEING) { const s = STYLE_START[S.style][k]; S[k] = Math.round(v <= 50 ? s * v / 50 : mix(s, k === 'dye' && !s ? 0 : Math.max(s, k === 'wear' || k === 'yellow' ? 92 : 74), (v - 50) / 50)); } touch(); }
 const PARTS = {
-  Photo: () => [(() => { const k = 640 / Math.max(photo.width, photo.height), c = framed(photo, { zoom: 1, x: 50, y: 50 }, Math.round(photo.width * k), Math.round(photo.height * k)); c.className = 'photo'; return c; })(), row('', button('Take a photo', camera, undefined, sample ? '' : 'main'), button(sample ? 'Upload a photo' : 'Replace photo', () => $('photos').click()), !sample && button('Remove photo', loadSample)), note(sample ? 'This sample face was made by a computer. Take or upload your own. It stays on this device.' : 'This is your original. It stays on this device, and the face is never redrawn.'),
+  Photo: () => [(() => { const k = 640 / Math.max(photo.width, photo.height), c = framed(photo, { zoom: 1, x: 50, y: 50 }, Math.round(photo.width * k), Math.round(photo.height * k)); c.className = 'photo'; return c; })(), row('', button(taken ? 'Retake photo' : 'Take a photo', camera, undefined, sample ? '' : 'main'), button(sample ? 'Upload a photo' : taken ? 'Upload instead' : 'Replace photo', () => $('photos').click()), !sample && button('Remove photo', loadSample)), note(sample ? 'This sample face was made by a computer. Take or upload your own. It stays on this device.' : 'This is your original. It stays on this device, and the face is never redrawn.'),
     framing(crop, () => { clearTimeout(find.timer); find.timer = setTimeout(find, 250); Clock.redraw(); }), row('', button('Undo framing', () => { Object.assign(crop, { zoom: 1, x: 50, y: 30 }); find(); Tools.render(); }))],
   Style: () => [tilesOf('Portrait style', STYLES, STYLES[S.style], n => styleTile(STYLES.indexOf(n)), n => { S.style = STYLES.indexOf(n); Object.assign(S, STYLE_START[S.style]); touch(); find(); }), note(STYLE_NOTES[S.style]), group('Look', slider('Age', () => S.age, setAge, 0, 100), pct('Contrast', 'contrast'), pct('Grain', 'grain')),
     more('Fine ageing', openMore, v => { openMore = v; }, pct('Fading', 'fade'), [2, 4, 1].includes(S.style) && pct('Colour fading', 'dye'), pct('Yellowing', 'yellow'), pct('Edge wear', 'wear'), pct('Dust', 'dust'), pct('Scratches', 'scratch'), pct('Uneven print', 'marks')), row('', button('Undo changes', () => { Object.assign(S, STYLE_START[S.style]); touch(); Tools.render(); }))],

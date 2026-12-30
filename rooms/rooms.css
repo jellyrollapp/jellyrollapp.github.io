@@ -69,7 +69,7 @@ body:not(.fresh) :is(#takeFirst,#uploadFirst),.fresh :is(#export,#replay){displa
 #camCount{flex:1;font-weight:600;font-variant-numeric:tabular-nums}
 .cam-view{min-height:0;display:grid;place-items:center;container-type:size}
 .cam-frame{position:relative;overflow:hidden;background:#000;aspect-ratio:var(--ar);width:min(100cqw,calc(100cqh*var(--ar)));border-radius:3px;box-shadow:0 0 0 1.5px #ffffff2e}
-.cam-frame video,.cam-frame canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam .cam-frame video,#cam .cam-frame canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;border-radius:0;box-shadow:none;object-fit:cover} /* the video dialog caps the height of its film. The live view has to fill its frame */
 #camNumber{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(90px,34cqh,260px)/1 var(--display);text-shadow:0 2px 24px #0008}
 #camNumber.tick{animation:tick 1s ease-out}
 @keyframes tick{from{opacity:0;transform:scale(1.25)}18%{opacity:1;transform:none}80%{opacity:1}to{opacity:.25}}
@@ -90,6 +90,11 @@ body:not(.fresh) :is(#takeFirst,#uploadFirst),.fresh :is(#export,#replay){displa
 .cam-wait{display:flex;gap:4px}
 .cam-wait button{min-height:52px;padding-inline:12px}
 @media(max-width:560px){.cam-wait{flex:0 0 100%;justify-content:center}.cam-wait button{min-height:42px}}
+
+/* a saved picture */
+#pic[open]{display:grid;gap:12px}
+#pic h2{margin:0}
+#picView{max-width:100%;max-height:min(46dvh,440px);justify-self:center;border-radius:var(--r-print);box-shadow:var(--lift);-webkit-touch-callout:default;user-select:auto}
 
 /* seven tabs on a phone */
 @media(max-width:480px){.booth #tabs,.portraits #tabs{padding-inline:2px}.booth #tabs button,.portraits #tabs button{flex:1 0 44px}}
