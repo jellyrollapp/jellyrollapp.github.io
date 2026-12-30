@@ -17,7 +17,7 @@ No build step: open `index.html`, or serve the folder.
 | `gl.js` | WebGL film and prints |
 | `motion.js` | Movement and ready-made moves |
 | `media.js` | Sample pictures, sounds and the MP4 writer |
-| `darkroom/`, `film-roll/`, `photo-booth/`, `vintage-portraits/`, `depth-motion/` | The separate pages. Each is only a head and a list of scripts |
+| `darkroom/`, `film-roll/`, `photo-booth/`, `vintage-portraits/`, `depth-motion/`, `spatial-studio/` | The separate pages. Each is only a head and a list of scripts |
 | `rooms/kit.js` | Shared by those pages: page shell, controls, uploads, preview clock, MP4 and see-through WebM export |
 | `rooms/darkroom.js` | Darkroom: a close-up of the print under the developer, how it comes up, its controls |
 | `rooms/film-roll.js` | Film Roll: the strip, the metal gate, how the film advances, its controls |
@@ -28,6 +28,11 @@ No build step: open `index.html`, or serve the folder.
 | `rooms/depth/motions.js` | Depth Motion: the 32 movements, pacing, and how a video begins and ends |
 | `rooms/depth/cards.js` | Depth Motion: the ten card styles and the backs |
 | `rooms/depth/depth-motion.js`, `depth.css` | Depth Motion: settings, photos, controls, saving |
+| `rooms/spatial/shapes.js` | Spatial Studio: the 59 charms, their colours and materials |
+| `rooms/spatial/worker.js`, `depth.js`, `brain/` | Spatial Studio: finds the depth of a photo, cuts it into layers and paints in what was hidden. Models and licences in `brain/CREDITS.md` |
+| `rooms/spatial/engine.js` | Spatial Studio: the 3D engine for layers, charms, light and shadow |
+| `rooms/spatial/moves.js`, `scene.js` | Spatial Studio: the 32 camera moves, and one moment of the scene |
+| `rooms/spatial/decorate.js`, `spatial-studio.js`, `spatial.css` | Spatial Studio: decorating by hand and automatically, panels, saving |
 | `rooms/surfaces/` | Photographed table surfaces |
 | `rooms/home.js`, `rooms/home/` | The moving cards for those pages on the front page |
 | `rooms/samples/` | Sample photographs for those pages, with credits and licences in `CREDITS.md` |
@@ -63,3 +68,15 @@ A small WebGL 2 engine written for this page, with no library. Every photo is a 
 - **One moment** is `scene(t)` in `depth-motion.js`. The preview and the video both call it, so timing never depends on the device.
 - **Motion blur** is the average of 12 moments while the shutter is open (5 in the preview). Background blur, grain and the rest are one finishing pass, and stay off green and see-through backgrounds.
 - **Shadows on the floor** come from the main light, plus a view from under the floor that darkens where a card nearly touches.
+
+## Spatial Studio
+
+One photo becomes a scene with real depth, and 3D decorations stand in it. The main editor never loads any of it.
+
+- **Depth** is worked out on the device by two small models in `brain/`, in a worker (`worker.js`). They are fetched when someone adds a photo (about 46 MB, then kept in the browser's cache) and nothing is uploaded. The photo is cut where something near stands in front of something far, up to two cuts, and the hidden background is painted in from its surroundings. If the models can't run, a simple guess takes over and the page says so.
+- **The scene** pushes every point of the photo along its own line of sight, so from the front it looks exactly like the photo. Charms are placed the same way, with a real distance `d`, so one put behind the subject is hidden by it and moves less.
+- **A charm** is an entry in `CHARMS`: a solid described by distance (or a ready mesh), a colour and a material. To add one, add an entry. The library, thumbnails and exports follow by themselves.
+- **A camera move** is an entry in `JOURNEYS`: `at(u, k)` says where the camera is at one point of the journey. `round` moves come back by themselves. The others close their loop with a soft dissolve.
+- **One moment** is `scene(t)`. The preview and the video both call it.
+
+There is nothing to build. Serve the folder (`python3 -m http.server`) and open `/spatial-studio/`.

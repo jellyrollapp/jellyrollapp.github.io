@@ -6,6 +6,7 @@
   films.forEach(v => { v.muted = true; watch.observe(v); });
   // Pile, Fan and Clip arrive a moment after the others, so keep a sideways row at its start until someone moves it
   const row = home.querySelector('.lineup'); let moved = false; for (const e of ['pointerdown', 'wheel', 'keydown']) row.addEventListener(e, () => { moved = true; }, { passive: true });
-  new MutationObserver(() => { if (!moved) row.scrollLeft = 0; }).observe(document.getElementById('formats'), { childList: true });
+  const back = () => { if (!moved) row.scrollLeft = 0; }; addEventListener('load', () => requestAnimationFrame(back));
+  new MutationObserver(() => { back(); requestAnimationFrame(back); }).observe(document.getElementById('formats'), { childList: true });
   new MutationObserver(run).observe(home, { attributeFilter: ['hidden'] }); still.addEventListener('change', run); document.addEventListener('visibilitychange', run);
 })();
