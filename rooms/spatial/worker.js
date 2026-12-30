@@ -13,7 +13,7 @@ async function fetchPart(url, step, from, to) { // kept on the device after the 
   const all = new Uint8Array(got); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; } try { await shelf?.put(url, new Response(all)); } catch {} return all;
 }
 async function start(where) {
-  if (!ort_) { importScripts(where.lib); ort_ = self.ort; ort_.env.wasm.numThreads = 1; ort_.env.logLevel = 'error'; ort_.env.wasm.wasmPaths = where.mjs ? { mjs: where.mjs, wasm: where.wasm } : where.base; }
+  if (!ort_) { if (!self.ort) importScripts(where.lib); ort_ = self.ort; ort_.env.wasm.numThreads = 1; ort_.env.logLevel = 'error'; ort_.env.wasm.wasmPaths = where.mjs ? { mjs: where.mjs, wasm: where.wasm } : where.base; }
   const need = async (name, a, b) => { if (!models[name]) models[name] = await ort_.InferenceSession.create(await fetchPart(where[name], 'download', a, b), { executionProviders: ['wasm'] }); return models[name]; };
   await need('depth', 0, .92); await need('subject', .92, 1);
 }
