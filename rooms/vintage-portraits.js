@@ -102,11 +102,11 @@ const PARTS = {
 const whole = s => { const m = s.mount || s; return { W: m.W, H: m.H, k: Math.min(500, maker.limit / Math.max(m.W, m.H)) }; };
 async function still(type) {
   if (Video.busy) return; const [w, h] = sizeOf(S.size, S.res === '4K' ? 2160 : 1080), keep = S.motion;
-  try { await maker.ready(S.back); S.motion = 'None'; plate.size(w, h); draw(0); await savePicture(copyOf(plate.canvas), type, 'jellyroll-portrait', `Saved your portrait, ${w} × ${h}`); } catch (e) { console.error(e); toast('Couldn’t save the picture. Try 1080p. Your device may be low on memory.'); } finally { S.motion = keep; Clock.redraw(); }
+  try { await maker.ready(S.back); S.motion = 'None'; plate.size(w, h); draw(0); await savePicture(copyOf(plate.canvas), type, 'jellyroll-portrait', `Your portrait, ${w} × ${h}`); } catch (e) { console.error(e); toast('Couldn’t save the picture. Try 1080p. Your device may be low on memory.'); } finally { S.motion = keep; Clock.redraw(); }
 }
 async function flat(type) {
   if (Video.busy) return; const s = print_(), o = whole(s), w = Math.round(o.W * o.k), h = Math.round(o.H * o.k);
-  try { const v = maker.prepare(s, 4096); plate.size(w, h); maker.paint(w, h, { ...v, uFlat: 1 }); const c = canvasOf(w, h), g = c.getContext('2d'); if (type !== 'image/png') { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); } g.drawImage(plate.canvas, 0, 0); await savePicture(c, type, 'jellyroll-portrait-to-print', `Saved your portrait, ${w} × ${h}`); } catch (e) { console.error(e); toast('Couldn’t save the portrait. Your device may be low on memory.'); } finally { Clock.redraw(); }
+  try { const v = maker.prepare(s, 4096); plate.size(w, h); maker.paint(w, h, { ...v, uFlat: 1 }); const c = canvasOf(w, h), g = c.getContext('2d'); if (type !== 'image/png') { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); } g.drawImage(plate.canvas, 0, 0); await savePicture(c, type, 'jellyroll-portrait-to-print', `Your portrait, ${w} × ${h}`); } catch (e) { console.error(e); toast('Couldn’t save the portrait. Your device may be low on memory.'); } finally { Clock.redraw(); }
 }
 async function make() { await maker.ready(S.back); const [w, h] = sizeOf(S.size, S.res === '4K' ? 2160 : 1080); Video.make({ w, h, fps: S.fps, length: length(), alpha: S.back === 'clear', plate, draw, name: 'jellyroll-portrait' }); }
 function bar() { askFirst(sample, 'Take a photo', camera); document.body.classList.toggle('still', !moving()); $('export').textContent = moving() ? 'Make video' : 'Save picture'; }

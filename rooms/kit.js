@@ -31,7 +31,7 @@ ${strip ? '<aside id="strip" aria-label="Your frames"><div class="sprockets" ari
 <div id="drop" aria-hidden="true"><p>Drop here</p><span>${drop}</span></div><p id="toast" role="status" aria-live="polite"></p>
 <dialog id="out" aria-labelledby="outTitle"><h2 id="outTitle"></h2>
   <div id="working"><canvas id="proof" width="270" height="480" aria-hidden="true"></canvas><p id="stageNote"></p><progress max="1" value="0" aria-label="Video progress"></progress><button id="cancel">Cancel</button></div>
-  <div id="ready" hidden><video playsinline controls loop></video><p id="info"></p><a id="save" class="main button">Save video</a><button id="share" hidden>Share</button><button id="close" class="text">Back to editing</button></div></dialog>`;
+  <div id="ready" hidden><video playsinline controls loop></video><p id="info"></p><p id="saveNote" role="status"></p><a id="save" class="main button">Save video</a><button id="share" hidden>Share</button><button id="saveAs" hidden>Choose where to save</button><button id="close" class="text">Back to editing</button></div></dialog>`;
   document.body.prepend(t.content);
   // Pile, Fan and Clip open in the main editor on that format. It reads the format from its own saved settings.
   for (const a of $('modes').querySelectorAll('[data-mode]')) a.onclick = () => { try { const o = JSON.parse(localStorage.getItem('jellyroll2')) || {}; o.mode = a.dataset.mode; localStorage.setItem('jellyroll2', JSON.stringify(o)); sessionStorage.setItem('jellyroll-open', '1'); } catch {} };
@@ -308,17 +308,27 @@ const Video = {
     this.result = { url: URL.createObjectURL(blob), file: new File([blob], name, { type: blob.type }) };
     $('outTitle').textContent = 'Your video is ready'; $('working').hidden = true; $('ready').hidden = false;
     const v = $('ready').querySelector('video'); v.src = this.result.url; v.muted = true; v.play().catch(() => {});
-    $('info').textContent = `${facts}, ${(blob.size / 1e6).toFixed(1)} MB. ${extra}`; $('save').href = this.result.url; $('save').download = name; $('share').hidden = !navigator.canShare?.({ files: [this.result.file] });
+    $('info').textContent = `${facts}, ${(blob.size / 1e6).toFixed(1)} MB. ${extra}`;
+    Saving.offer(this.result.file, this.result.url, { save: $('save'), share: $('share'), pick: $('saveAs'), note: $('saveNote') }, 'video');
   },
 };
 function videoDialog() {
   $('cancel').onclick = () => { Video.cancelled = true; }; $('close').onclick = () => $('out').close();
   $('out').addEventListener('cancel', e => { if (Video.busy) { e.preventDefault(); Video.cancelled = true; } });
   $('out').addEventListener('close', () => { const v = $('ready').querySelector('video'); v.pause(); });
-  $('share').onclick = () => navigator.share({ files: [Video.result.file] }).catch(e => { if (e.name !== 'AbortError') toast('Sharing didn’t work. Save the video instead.'); });
   addEventListener('beforeunload', e => { if (Video.busy) e.preventDefault(); });
 }
-function saveBlob(blob, name) { const url = URL.createObjectURL(blob); el('a', { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 20000); }
+// A finished picture is shown with every way to save it, and it can be held or right-clicked too
+const picture = { url: '', file: null };
+function showPicture(blob, name, said) {
+  if (!$('pic')) {
+    const t = document.createElement('template'); t.innerHTML = `<dialog id="pic" aria-labelledby="picTitle"><h2 id="picTitle">Your picture is ready</h2><img id="picView" alt="The picture that was saved"><p id="picInfo"></p><p id="picNote" role="status"></p><a id="picSave" class="main button">Save picture</a><button id="picShare" hidden>Share</button><button id="picSaveAs" hidden>Choose where to save</button><button id="picClose" class="text">Back to editing</button></dialog>`; document.body.append(t.content);
+    $('picClose').onclick = () => $('pic').close();
+  }
+  if (picture.url) URL.revokeObjectURL(picture.url); picture.url = URL.createObjectURL(blob); picture.file = new File([blob], name, { type: blob.type });
+  $('picView').src = picture.url; $('picInfo').textContent = said; if (!$('pic').open) $('pic').showModal();
+  Saving.offer(picture.file, picture.url, { save: $('picSave'), share: $('picShare'), pick: $('picSaveAs'), note: $('picNote') }, 'picture');
+}
 // Size the preview canvas to what the screen shows, never larger than needed
 function fitStage(sizeName, plate, limit = 1100) {
   const [a, b] = SIZES[sizeName]; for (const e of [$('stage'), document.querySelector('main')]) e.style.setProperty('--ar', a / b);

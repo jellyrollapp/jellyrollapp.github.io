@@ -209,7 +209,9 @@ progress::-webkit-progress-value{background:var(--tomato)}
 progress::-moz-progress-bar{background:var(--tomato)}
 dialog video{max-height:min(44dvh,420px);max-width:100%;border-radius:var(--r-print);justify-self:center;box-shadow:var(--lift)}
 #info{text-align:center;font-size:14px;margin-block:8px 4px}
+#saveNote,#picNote{text-align:center;font-size:14px;margin-block:0 8px}
 dialog .button,dialog button{min-height:46px}
+#ready>:is(video,#info,#saveNote),#pic>:is(h2,img,#picInfo,#picNote){order:-2} /* what it is comes before the ways to save it, whichever of those leads */
 
 /* ---------- controls hidden ---------- */
 body.full header,body.full #strip,body.full #tabs,body.full #panel,body.full #take{display:none!important}

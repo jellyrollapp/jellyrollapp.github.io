@@ -207,7 +207,7 @@ async function saveStill(type) {
   try {
     const w = Math.round((x - e) * k), h = Math.round((y - e) * k), keep = canvasOf(w, h); still(Math.round(x * k), Math.round(y * k), S.style, true); if (plate.canvas.width !== Math.round(x * k)) throw new Error('memory');
     keep.getContext('2d').drawImage(plate.canvas, (w - plate.canvas.width) / 2, (h - plate.canvas.height) / 2); Clock.redraw();
-    const blob = await new Promise(r => keep.toBlob(r, type, .94)); if (!blob) throw new Error('memory'); saveBlob(blob, `jellyroll-print.${type === 'image/png' ? 'png' : 'jpg'}`); toast(`Saved your print, ${w} × ${h}`);
+    const blob = await new Promise(r => keep.toBlob(r, type, .94)); if (!blob) throw new Error('memory'); showPicture(blob, `jellyroll-print.${type === 'image/png' ? 'png' : 'jpg'}`, `Your print, ${w} × ${h}`);
   } catch (e) { console.error(e); Clock.redraw(); toast('Couldn’t save the print. Your device may be low on memory.'); }
 }
 

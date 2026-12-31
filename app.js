@@ -420,13 +420,12 @@ function showResult(blob, len, W, H, silent) {
   $('outTitle').textContent = 'Your video is ready'; $('working').hidden = true; $('ready').hidden = false;
   const v = $('ready').querySelector('video'); v.src = result.url; v.play().catch(() => {});
   $('info').textContent = `${len.toFixed(1)} seconds, ${W} × ${H}, ${(blob.size / 1e6).toFixed(1)} MB` + (silent ? '. No sound: this browser can’t write it into a video.' : '');
-  $('save').href = result.url; $('save').download = 'jellyroll.mp4'; $('share').hidden = !navigator.canShare?.({ files: [result.file] });
+  Saving.offer(result.file, result.url, { save: $('save'), share: $('share'), pick: $('saveAs'), note: $('saveNote') }, 'video');
 }
 $('cancel').onclick = () => { cancelled = true; };
 $('out').addEventListener('cancel', e => { if (exporting) { e.preventDefault(); cancelled = true; } });
 $('out').addEventListener('close', () => $('ready').querySelector('video').pause());
 $('close').onclick = () => $('out').close();
-$('share').onclick = () => navigator.share({ files: [result.file] }).catch(e => { if (e.name !== 'AbortError') toast('Sharing didn’t work. Save the video instead.'); });
 $('credit').onclick = async () => { const b = $('credit'), t = b.textContent; try { await navigator.clipboard.writeText('Made with Jellyroll by @jellyfees'); b.textContent = 'Copied'; } catch { b.textContent = 'Couldn’t copy'; } b.disabled = true; setTimeout(() => { b.textContent = t; b.disabled = false; }, 1600); };
 
 /* ---------- controls ---------- */

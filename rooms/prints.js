@@ -272,18 +272,6 @@ class PrintMaker {
 async function savePicture(canvas, type, name, said) {
   const blob = await new Promise(r => canvas.toBlob(r, type, .95)); if (!blob) throw new Error('memory'); showPicture(blob, `${name}.${type === 'image/png' ? 'png' : 'jpg'}`, said);
 }
-// The download starts by itself. Some phones and apps ignore that, so the picture is also shown with its own save link, and it can be held or right-clicked
-const picture = { url: '', file: null };
-function showPicture(blob, name, said) {
-  if (!$('pic')) {
-    const t = document.createElement('template'); t.innerHTML = `<dialog id="pic" aria-labelledby="picTitle"><h2 id="picTitle">Your picture is ready</h2><img id="picView" alt="The picture that was saved"><p id="picInfo"></p><a id="picSave" class="main button">Save picture</a><button id="picShare" hidden>Share</button><button id="picClose" class="text">Back to editing</button></dialog>`; document.body.append(t.content);
-    $('picClose').onclick = () => $('pic').close(); $('picShare').onclick = () => navigator.share({ files: [picture.file] }).catch(e => { if (e.name !== 'AbortError') toast('Sharing didn’t work. Save the picture instead.'); });
-  }
-  if (picture.url) URL.revokeObjectURL(picture.url); picture.url = URL.createObjectURL(blob); picture.file = new File([blob], name, { type: blob.type });
-  $('picView').src = picture.url; $('picSave').href = picture.url; $('picSave').download = name; $('picShare').hidden = !navigator.canShare?.({ files: [picture.file] });
-  $('picInfo').textContent = `${said}. ${matchMedia('(pointer: coarse)').matches ? 'If it isn’t in your downloads, tap Save picture, or press and hold the picture.' : 'It should be in your downloads. If it isn’t, press Save picture, or right-click the picture and save it.'}`;
-  if (!$('pic').open) $('pic').showModal(); $('picSave').click();
-}
 const copyOf = c => { const d = canvasOf(c.width, c.height); d.getContext('2d').drawImage(c, 0, 0); return d; };
 
 /* ---------- lettering ---------- */

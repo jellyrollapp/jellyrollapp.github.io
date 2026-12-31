@@ -114,3 +114,36 @@ class Mp4 {
     return new Blob([ftyp, u32(size + 8), str('mdat'), ...all.map(s => s.data), moov], { type: 'video/mp4' });
   }
 }
+
+/* ---------- getting a finished file onto the device ---------- */
+// The download starts by itself as soon as a file is ready. Every other way to save it stays beside it, because browsers can block or ignore a download without telling the page.
+const Saving = (() => {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+  // Browsers inside other apps can't download files, and some leave the page when asked to
+  const inApp = /Instagram|FBAN|FBAV|FB_IAB|Messenger|musical_ly|BytedanceWebview|TikTok|Snapchat|Pinterest\/|LinkedInApp|Twitter for|; wv\)/i.test(ua) || ios && !/Safari\//.test(ua);
+  const framed = window !== window.top, picks = !!window.showSaveFilePicker && !framed;
+  return {
+    ios, inApp, framed,
+    // ui: the save link, share and pick buttons and the line of text. what: 'video' or 'picture'
+    offer(file, url, ui, what) {
+      const { save, share, pick, note } = ui, shares = !!navigator.canShare?.({ files: [file] }), auto = !ios && !inApp, first = shares && !auto, say = t => { note.textContent = t; };
+      save.href = url; save.download = file.name; save.hidden = inApp; save.textContent = auto ? 'Download again' : ios ? 'Save to Files' : `Save ${what}`;
+      save.onclick = e => { if (e.isTrusted) say('Downloading. Look in your browser’s downloads list.'); };
+      share.hidden = !shares; share.textContent = first ? ios ? 'Save to Photos or share' : 'Save or share' : 'Share';
+      share.classList.toggle('main', first); save.classList.toggle('main', !first); share.style.order = first ? -1 : '';
+      share.onclick = () => navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') say(inApp ? `Sharing didn’t work here. Open this page in ${ios ? 'Safari' : 'Chrome'} to save your ${what}.` : `Sharing didn’t work. Save the ${what} instead.`); });
+      pick.hidden = !picks || inApp;
+      pick.onclick = async () => {
+        try {
+          const kind = file.type || 'application/octet-stream', handle = await window.showSaveFilePicker({ suggestedName: file.name, types: [{ accept: { [kind]: [file.name.slice(file.name.lastIndexOf('.'))] } }] });
+          say('Saving…'); const out = await handle.createWritable(); await out.write(file); await out.close(); say(`Saved as ${handle.name}.`);
+        } catch (e) { if (e.name !== 'AbortError') { console.error(e); say('Couldn’t save there. Try another folder.'); } }
+      };
+      const app = ios ? 'Safari' : 'Chrome';
+      say(inApp ? shares ? `This app’s browser can’t download files. Use the button below, or open this page in ${app}.` : `This app’s browser can’t download files. Open this page in ${app} from the app’s menu, then make the ${what} again.`
+        : ios ? shares ? 'To keep it in Photos, press the button and choose Save.' : `Press Save to Files to keep your ${what}.`
+        : `Your ${what} is downloading. If it isn’t in your downloads, press Download again${picks ? ' or Choose where to save' : ''}.${framed ? ' If nothing downloads, open this page in its own tab.' : ''}`);
+      if (auto) save.click();
+    },
+  };
+})();
